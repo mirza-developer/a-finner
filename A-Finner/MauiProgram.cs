@@ -1,4 +1,12 @@
+using A_Finner.Core.Security;
+using A_Finner.Core.Storage;
+using A_Finner.Droid;
+using A_Finner.Features.Home;
+using A_Finner.Features.Login;
+using A_Finner.Features.Onboarding;
 using Microsoft.Extensions.Logging;
+using Microsoft.Maui.Handlers;
+using Microsoft.Maui.Storage;
 
 namespace A_Finner
 {
@@ -11,14 +19,32 @@ namespace A_Finner
                 .UseMauiApp<App>()
                 .ConfigureFonts(fonts =>
                 {
-                    fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
-                    fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
+                    fonts.AddFont("Vazirmatn-Regular.ttf", "VazirRegular");
+                    fonts.AddFont("Vazirmatn-Medium.ttf", "VazirMedium");
+                    fonts.AddFont("Vazirmatn-Bold.ttf", "VazirBold");
                 });
 
-#if DEBUG
-    		builder.Logging.AddDebug();
-#endif
+            // The glass containers draw the field chrome, so remove the native underline.
+            static void Clear(Android.Views.View view) => view.BackgroundTintList =
+                Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
+            EntryHandler.Mapper.AppendToMapping("Glass", (h, _) => Clear(h.PlatformView));
+            PickerHandler.Mapper.AppendToMapping("Glass", (h, _) => Clear(h.PlatformView));
 
+            var services = builder.Services;
+            services.AddSingleton<IRecordStore, SqliteRecordStore>();
+            services.AddSingleton<IDeviceSealer, KeystoreSealer>();
+            services.AddSingleton<IBiometricGate, BiometricGate>();
+            services.AddSingleton<IKeyFile>(_ => new FileKeyFile(Path.Combine(FileSystem.AppDataDirectory, "vault.key")));
+            services.AddSingleton(p => new VaultService(p.GetRequiredService<IKeyFile>(),
+                p.GetRequiredService<IDeviceSealer>(), p.GetRequiredService<IRecordStore>()));
+            services.AddSingleton<Navigator>();
+            services.AddTransient<OnboardingPage>();
+            services.AddTransient<LoginPage>();
+            services.AddTransient<HomePage>();
+
+#if DEBUG
+            builder.Logging.AddDebug();
+#endif
             return builder.Build();
         }
     }

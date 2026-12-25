@@ -1,0 +1,18 @@
+# Security model
+
+## Key hierarchy
+- A random 256-bit data key (DEK) encrypts every record with AES-256-GCM. Collection and id are authenticated, so rows cannot be swapped.
+- The DEK is wrapped by PBKDF2-HMAC-SHA256 (600,000 iterations, random salt) of the password. The password is never stored.
+- Optionally it is also wrapped by a Keystore key that requires a strong biometric for each use and is invalidated when fingerprints change.
+- The header holding these values is sealed by a second, non-exportable Keystore key (StrongBox when available), so copied files cannot be attacked on another machine.
+
+## Protections
+Persistent login lockout (30 s after 5 failures, doubling to 1 h), auto-lock, FLAG_SECURE (Release),
+overlay/tapjacking defenses, backup and device transfer excluded, no network use.
+
+## Limits
+- A rooted or compromised device can read memory while the app is unlocked. Passwords pass through immutable .NET strings.
+- Lockout uses the wall clock, so changing the device time can shorten a wait.
+- Record counts, collection names and timestamps are not encrypted.
+- Resetting the app erases everything, and anyone holding the unlocked phone can do it from the login screen.
+- Not independently audited.
