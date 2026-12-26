@@ -12,6 +12,10 @@ public static class Icons
     public const string Lock = "M6 11 H18 V20 H6 Z M8 11 V8 C8 3 16 3 16 8 V11";
     public const string Top = "M12 19 V5 M6 11 L12 5 L18 11";
     public const string Check = "M5 12 L10 17 L19 7";
+    public const string Category = "M4 4 H10 V10 H4 Z M14 4 H20 V10 H14 Z M4 14 H10 V20 H4 Z M14 14 H20 V20 H14 Z";
+    public const string Tag = "M3 12 V4 H11 L21 14 L13 21 Z M7 8 H8";
+    public const string Note = "M5 6 H19 M5 12 H19 M5 18 H13";
+    public const string Close = "M6 6 L18 18 M18 6 L6 18";
 }
 
 public sealed record NavItem(string Label, string Icon, Action OnTap, bool Selected = false);

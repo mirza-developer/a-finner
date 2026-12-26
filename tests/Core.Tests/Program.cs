@@ -141,7 +141,50 @@ Check("home bar", NavSpec.For(AppScreen.Home).SequenceEqual(
     [NavAction.Home, NavAction.AddAccount, NavAction.Settings, NavAction.Lock]));
 Check("account bar can scroll to top", NavSpec.For(AppScreen.Account).Contains(NavAction.Top));
 Check("form bar saves", NavSpec.For(AppScreen.AccountForm).Contains(NavAction.Save));
-Check("every screen can go home", Enum.GetValues<AppScreen>().All(x => NavSpec.For(x).Contains(NavAction.Home)));
+Check("every page can go home", Enum.GetValues<AppScreen>().Where(x => x != AppScreen.PaymentSelection)
+    .All(x => NavSpec.For(x).Contains(NavAction.Home)));
+Check("selection bar", NavSpec.For(AppScreen.PaymentSelection).SequenceEqual(
+    [NavAction.Category, NavAction.Label, NavAction.Description, NavAction.Cancel]));
+
+// ---- Categories ----
+Check("income categories in order", Categories.For(TransactionKind.Deposit).Select(Categories.Name).SequenceEqual(
+    ["کش بک", "حقوق", "وام/تسهیلات", "دریافت قرض", "دستمزد خدمات", "متفرقه"]));
+Check("cashback uses income categories", Categories.For(TransactionKind.Cashback).SequenceEqual(Categories.For(TransactionKind.Deposit)));
+Check("outgoing categories in order", Categories.For(TransactionKind.Withdrawal).Select(Categories.Name).SequenceEqual(
+    ["خرید شخصی", "خرید برای خانه", "تفریح", "غذا", "سرمایه گذاری", "قرض دادن", "انتقال به تنخواه", "رفت و آمد", "غیر ضروری", "خرج های ثابت ابتدای ماه"]));
+Check("stored category numbers are stable", (int)Category.Cashback == 1 && (int)Category.MonthlyFixed == 110);
+
+// ---- Notes ----
+var deposit = bank.GetTransactions().First(t => t.Kind == TransactionKind.Deposit);
+var payment = bank.GetTransactions().First(t => t.Kind == TransactionKind.Withdrawal);
+bool Rejects(TransactionNote n)
+{
+    try { bank.SaveNote(n); return false; } catch (ArgumentException) { return true; }
+}
+bank.SaveNote(new TransactionNote(deposit.Id, Category.Salary, "  كار ", "توضیح محرمانه"));
+var note = bank.GetNotes()[deposit.Id];
+Check("note saved and trimmed", note is { Category: Category.Salary, Label: "كار", Description: "توضیح محرمانه" });
+Check("notes are encrypted", !System.Text.Encoding.UTF8.GetString(store.Rows.Single(r => r.Collection == "notes").Payload).Contains("محرمانه"));
+Check("expense category refused for income", Rejects(new TransactionNote(deposit.Id, Category.Food)));
+Check("income category refused for payment", Rejects(new TransactionNote(payment.Id, Category.Salary)));
+Check("unknown transaction refused", Rejects(new TransactionNote("missing")));
+bank.SaveNote(new TransactionNote(payment.Id, Category.Food, "سفر"));
+bank.SaveNote(new TransactionNote(deposit.Id, Category.Salary, "کار", new string('x', 900)));
+Check("saving again replaces the note", bank.GetNotes().Count == 2 && bank.GetNotes()[deposit.Id].Description!.Length == 500);
+var third_ = bank.GetTransactions().First(t => t.Id != deposit.Id && t.Id != payment.Id);
+bank.SaveNote(new TransactionNote(third_.Id, Label: "کار"));
+Check("most used label first, letter forms merged", bank.GetLabels().SequenceEqual(["کار", "سفر"]));
+Check("suggestions filter as typed", Labels.Suggest(bank.GetLabels(), "سف").SequenceEqual(["سفر"]));
+Check("exact label is not suggested", Labels.Suggest(bank.GetLabels(), "كار").Count == 0);
+bank.SaveNote(new TransactionNote(third_.Id, Label: "  "));
+Check("empty values clear a field", bank.GetNotes()[third_.Id].Label is null);
+Check("re-import keeps notes", bank.AddTransactions(bank.GetTransactions()) == 0 && bank.GetNotes()[payment.Id].Category == Category.Food);
+bank.Lock();
+var noteRefused = false;
+try { bank.GetNotes(); } catch (InvalidOperationException) { noteRefused = true; }
+Check("locked vault hides notes", noteRefused);
+bank.Login("ali", "secret123");
+Check("notes survive lock and login", bank.GetNotes()[deposit.Id].Category == Category.Salary);
 
 bank.Lock();
 var refused = false;

@@ -11,6 +11,21 @@ namespace A_Finner.Features;
 /// <summary>Turns a screen's <see cref="NavSpec"/> into a navigation bar.</summary>
 internal static class AppNav
 {
+    /// <summary>Bar shown while a payment is selected; <paramref name="active"/> is the open editor.</summary>
+    public static GlassNavBar ForSelection(NavAction? active, Action<NavAction> pick, Action cancel) =>
+        new(NavSpec.For(AppScreen.PaymentSelection).Select(action =>
+        {
+            var (label, icon) = action switch
+            {
+                NavAction.Category => ("دسته‌بندی", Icons.Category),
+                NavAction.Label => ("برچسب", Icons.Tag),
+                NavAction.Description => ("توضیحات", Icons.Note),
+                _ => ("انصراف", Icons.Close),
+            };
+            return new NavItem(label, icon,
+                action == NavAction.Cancel ? cancel : () => pick(action), action == active);
+        }).ToList());
+
     public static GlassNavBar For(AppScreen screen, Navigator navigator, VaultService vault,
         Action? top = null, Action? save = null) =>
         new(NavSpec.For(screen).Select(action => action switch

@@ -31,6 +31,7 @@ namespace A_Finner
             static void Clear(Android.Views.View view) => view.BackgroundTintList =
                 Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
             EntryHandler.Mapper.AppendToMapping("Glass", (h, _) => Clear(h.PlatformView));
+            EditorHandler.Mapper.AppendToMapping("Glass", (h, _) => Clear(h.PlatformView));
             PickerHandler.Mapper.AppendToMapping("Glass", (h, _) => Clear(h.PlatformView));
 
             var services = builder.Services;

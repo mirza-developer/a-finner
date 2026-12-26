@@ -14,6 +14,7 @@
 Single local user. Pages with personal data are not built while locked, and the vault refuses reads and writes without the key.
 
 ## Protections
+Categories, labels and descriptions are encrypted like all other records and never logged.
 Decrypted transactions are cached in memory while unlocked and dropped on lock.
 Persistent login lockout (30 s after 5 failures, doubling to 1 h), auto-lock, FLAG_SECURE (Release),
 overlay/tapjacking defenses, backup and device transfer excluded, no network use.

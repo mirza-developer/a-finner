@@ -28,6 +28,10 @@ Android-only .NET MAUI app (net11.0-android, min API 30), Persian and RTL. UI is
 - Android 17 delays messages with one-time codes by 3 hours for apps targeting API 37. Build no OTP flow on raw SMS.
 - Google Play strictly restricts SMS permissions; check eligibility before planning a Play release.
 
+## Categories and notes
+- `Core/Models/Categories.cs` holds the categories and their stored numbers. Add new ones with new numbers; never renumber.
+- Notes live in the `notes` collection keyed by transaction id, so SMS re-import cannot overwrite them. Write only through `VaultService.SaveNote`, which validates.
+
 ## Screens and access
 - Every signed-in page sets a navigation bar: add the screen to `NavSpec`, wire actions in `AppNav`, test the items.
 - Settings belong in `Features/Settings`, not on Home.

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using A_Finner.Core.Models;
 using A_Finner.Core.Security;
+using A_Finner.Core.Text;
 
 namespace A_Finner.Core.Storage;
 
@@ -17,7 +18,7 @@ public sealed class VaultService(IKeyFile keyFile, IDeviceSealer sealer, IRecord
     TimeProvider? clock = null, int iterations = PasswordKey.DefaultIterations)
 {
     private const string WrapContext = "a-finner/dek/v1";
-    private const string Profile = "profile", Accounts = "accounts", Transactions = "transactions";
+    private const string Profile = "profile", Accounts = "accounts", Transactions = "transactions", Notes = "notes";
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly Lock _gate = new();
     private byte[]? _key;
@@ -175,6 +176,60 @@ public sealed class VaultService(IKeyFile keyFile, IDeviceSealer sealer, IRecord
             _transactions!.AddRange(added);
             return added.Count;
         }
+    }
+
+    /// <summary>Notes keyed by transaction id.</summary>
+    public IReadOnlyDictionary<string, TransactionNote> GetNotes()
+    {
+        lock (_gate)
+        {
+            var key = Key;
+            return store.Load(Notes).Select(r => Decrypt(key, r, VaultJson.Default.TransactionNote))
+                .ToDictionary(n => n.TransactionId);
+        }
+    }
+
+    /// <summary>Saves the whole note; empty fields clear earlier values. Returns what was stored.</summary>
+    public TransactionNote SaveNote(TransactionNote note)
+    {
+        lock (_gate)
+        {
+            var key = Key;
+            var transaction = GetTransactions().FirstOrDefault(t => t.Id == note.TransactionId)
+                ?? throw new ArgumentException("Unknown transaction.", nameof(note));
+            if (note.Category is { } category && !Categories.For(transaction.Kind).Contains(category))
+                throw new ArgumentException("Category does not fit the transaction.", nameof(note));
+
+            var clean = note with
+            {
+                Label = Clean(note.Label, TransactionNote.MaxLabel),
+                Description = Clean(note.Description, TransactionNote.MaxDescription),
+            };
+            store.Save([Encrypt(key, Notes, clean.TransactionId, clean, VaultJson.Default.TransactionNote)]);
+            return clean;
+        }
+    }
+
+    /// <summary>Labels used before: most used first, then most recently saved.</summary>
+    public IReadOnlyList<string> GetLabels()
+    {
+        lock (_gate)
+        {
+            var key = Key;
+            return store.Load(Notes)
+                .Select(r => (r.UpdatedAt, Decrypt(key, r, VaultJson.Default.TransactionNote).Label))
+                .Where(x => x.Label is not null)
+                .GroupBy(x => Labels.Key(x.Label))
+                .OrderByDescending(g => g.Count()).ThenByDescending(g => g.Max(x => x.UpdatedAt))
+                .Select(g => g.MaxBy(x => x.UpdatedAt).Label!)
+                .ToList();
+        }
+    }
+
+    private static string? Clean(string? text, int max)
+    {
+        var t = text?.Trim() ?? "";
+        return t.Length == 0 ? null : t.Length > max ? t[..max] : t;
     }
 
     public void Lock()

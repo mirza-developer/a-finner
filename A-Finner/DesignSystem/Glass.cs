@@ -74,6 +74,24 @@ public static class Glass
             HeightRequest = Tokens.Size.Touch, IsSpellCheckEnabled = false, IsTextPredictionEnabled = false,
         }.Tint(Entry.TextColorProperty, Tokens.Palette.Ink).Tint(Entry.PlaceholderColorProperty, Tokens.Palette.InkSoft);
 
+    public static Editor Multiline(string placeholder, int maxLength) =>
+        new Editor
+        {
+            Placeholder = placeholder, MaxLength = maxLength, HeightRequest = 120,
+            FontFamily = Tokens.Text.Regular, FontSize = Tokens.Text.Body,
+        }.Tint(Editor.TextColorProperty, Tokens.Palette.Ink).Tint(Editor.PlaceholderColorProperty, Tokens.Palette.InkSoft);
+
+    /// <summary>A compact selectable choice; the selected one is filled and ticked.</summary>
+    public static Button Chip(string text, bool selected, Action onTap)
+    {
+        var chip = Button(selected ? $"✓ {text}" : text, onTap, selected ? ButtonKind.Primary : ButtonKind.Glass);
+        chip.HeightRequest = Tokens.Size.Chip;
+        chip.FontSize = Tokens.Text.Label;
+        chip.Padding = new Thickness(Tokens.Space.L, 0);
+        chip.Margin = new Thickness(Tokens.Space.Xs);
+        return chip;
+    }
+
     /// <summary>Visible label above a glass input. The label also names the input for TalkBack.</summary>
     public static View Field(string label, View input)
     {

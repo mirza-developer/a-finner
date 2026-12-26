@@ -70,6 +70,12 @@ Never add letter spacing to Persian text. Line height 1.25.
 | Settings | خانه، تنظیمات، خروج |
 | Account | خانه، ابتدای فهرست، تنظیمات، خروج |
 | Account form | خانه، افزودن |
+| Payment selected | دسته‌بندی، برچسب، توضیحات، انصراف |
+
+### Selection and editing
+- Hold a row (long press) to select it: firouzeh outline, TalkBack announcement, and the bar switches to the selection items. The hint above the list makes the gesture discoverable.
+- One editor panel at a time sits above the bar (`NoteEditor`). Categories and label suggestions are `Glass.Chip`; a selected chip is filled and ticked.
+- Back closes the editor, then the selection, then the page.
 
 ### Header and lists
 - Home shows only the app mark (`SetHeaderLogo`, 72). Other screens show a title and subtitle.
