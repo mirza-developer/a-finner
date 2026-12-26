@@ -1,4 +1,5 @@
 using A_Finner.Core.Models;
+using A_Finner.Core.Navigation;
 using A_Finner.Core.Security;
 using A_Finner.Core.Storage;
 using A_Finner.Core.Text;
@@ -26,8 +27,7 @@ public sealed class AccountFormPage : GlassPage, IRequiresUnlock
         Body.Add(Glass.Field("عنوان حساب", _title));
         Body.Add(Glass.Field("موجودی اولیه (تومان)", _amount));
         Body.Add(Glass.Field("شماره حساب", _number));
-        Footer.Add(Glass.Button("افزودن حساب", Save));
-        Footer.Add(Glass.Button("بازگشت", () => navigator.Go<HomePage>(), ButtonKind.Plain));
+        SetNavigation(AppNav.For(AppScreen.AccountForm, navigator, vault, save: Save));
     }
 
     private void Save()

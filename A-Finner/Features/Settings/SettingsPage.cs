@@ -1,0 +1,105 @@
+using A_Finner.Core.Messaging;
+using A_Finner.Core.Navigation;
+using A_Finner.Core.Security;
+using A_Finner.Core.Storage;
+using A_Finner.Core.Text;
+using A_Finner.DesignSystem;
+using A_Finner.Features.Home;
+
+namespace A_Finner.Features.Settings;
+
+/// <summary>Fingerprint sign-in and bank SMS access.</summary>
+public sealed class SettingsPage : GlassPage, IRequiresUnlock
+{
+    private readonly VaultService _vault;
+    private readonly IBiometricGate _biometric;
+    private readonly Navigator _navigator;
+    private readonly ISmsInbox _inbox;
+    private readonly SmsSync _sync;
+    private readonly Switch _fingerprint = new();
+    private readonly Label _smsStatus = Glass.Text("", Tokens.Text.Label, tone: Tokens.Palette.InkSoft);
+    private readonly Button _smsButton;
+    private bool _reverting, _smsAllowed;
+
+    public SettingsPage(VaultService vault, IBiometricGate biometric, Navigator navigator, ISmsInbox inbox, SmsSync sync)
+    {
+        (_vault, _biometric, _navigator, _inbox, _sync) = (vault, biometric, navigator, inbox, sync);
+        SetHeader("تنظیمات", "امنیت و پیامک بانک");
+
+        if (biometric.IsSupported)
+        {
+            _fingerprint.IsToggled = vault.HasBiometric;
+            _fingerprint.Toggled += (_, e) => { if (!_reverting) Run(() => SetFingerprintAsync(e.Value)); };
+            Body.Add(Glass.SwitchRow("ورود با اثر انگشت", _fingerprint));
+        }
+        else Body.Add(Glass.Text("این دستگاه حسگر اثر انگشت ندارد.", tone: Tokens.Palette.InkSoft));
+
+        _smsButton = Glass.Button("فعال‌سازی خواندن پیامک", () => Run(SmsActionAsync), ButtonKind.Glass);
+        Body.Add(Glass.Surface(new VerticalStackLayout
+        {
+            Spacing = Tokens.Space.M,
+            Children =
+            {
+                Glass.Text("پیامک بانک", Tokens.Text.Title, Tokens.Text.Medium),
+                Glass.Text("برای به‌روزرسانی خودکار موجودی. فقط پیامک‌های بلو و بانک ملت پردازش می‌شوند و " +
+                           "چیزی از گوشی خارج نمی‌شود."),
+                _smsStatus,
+                _smsButton,
+            },
+        }, Tokens.Radius.Field, Tokens.Space.L));
+        Body.Add(Glass.Text("برنامه ۳۰ ثانیه پس از رفتن به پس‌زمینه قفل می‌شود.",
+            Tokens.Text.Label, tone: Tokens.Palette.InkSoft));
+
+        SetNavigation(AppNav.For(AppScreen.Settings, navigator, vault));
+        Loaded += (_, _) => Run(async () => ShowSmsState(await _inbox.IsAllowedAsync()));
+    }
+
+    private void ShowSmsState(bool allowed)
+    {
+        _smsAllowed = allowed;
+        _smsStatus.Text = allowed ? "وضعیت: فعال" : "وضعیت: غیرفعال";
+        _smsButton.Text = allowed ? "همگام‌سازی اکنون" : "فعال‌سازی خواندن پیامک";
+    }
+
+    private async Task SmsActionAsync()
+    {
+        if (!_smsAllowed)
+        {
+            if (!await _inbox.RequestAccessAsync())
+            {
+                ShowError("اجازه داده نشد. از تنظیمات اندروید، مجوز پیامک برنامه را فعال کنید.");
+                return;
+            }
+            ShowSmsState(true);
+        }
+        ShowError(null);
+        var added = await Task.Run(() => _sync.RunAsync());
+        _smsStatus.Text = $"وضعیت: فعال. {PersianText.ToPersianDigits(added.ToString())} تراکنش جدید ثبت شد.";
+    }
+
+    private async Task SetFingerprintAsync(bool enable)
+    {
+        if (!enable)
+        {
+            _vault.DisableBiometric();
+            return;
+        }
+        var key = _vault.ExportKeyForWrapping();
+        var blob = await _biometric.WrapAsync(key);
+        Array.Clear(key);
+        if (blob is { } b) _vault.EnableBiometric(b.Iv, b.Wrapped);
+        else
+        {
+            _reverting = true;
+            _fingerprint.IsToggled = false;
+            _reverting = false;
+            ShowError("اثر انگشت فعال نشد. ابتدا در تنظیمات دستگاه اثر انگشت ثبت کنید.");
+        }
+    }
+
+    protected override bool OnBackButtonPressed()
+    {
+        _navigator.Go<HomePage>();
+        return true;
+    }
+}

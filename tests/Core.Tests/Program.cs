@@ -1,6 +1,7 @@
 // Dependency-free test runner: dotnet run --project tests/Core.Tests
 using A_Finner.Core.Messaging;
 using A_Finner.Core.Models;
+using A_Finner.Core.Navigation;
 using A_Finner.Core.Security;
 using A_Finner.Core.Storage;
 using A_Finner.Core.Text;
@@ -110,6 +111,38 @@ Check("sum saturates", Ledger.Sum([long.MaxValue, 1]) == long.MaxValue);
 Check("account number rules", Validation.AccountNumber("") is null && Validation.AccountNumber("۱۲۳۴۵۶۷۸۹۰") is null && Validation.AccountNumber("12ab") is not null);
 var old = System.Text.Json.JsonSerializer.Deserialize<BankAccount>("""{"Id":"x","BankName":"ملت","Title":"t","InitialBalanceToman":5}""");
 Check("accounts saved by the previous version still load", old is { AccountNumber: null, InitialBalanceToman: 5 });
+// ---- Session cache ----
+store.Loads.Clear();
+var count = bank.GetTransactions().Count;
+bank.GetTransactions();
+Check("transactions are decrypted once per session", !store.Loads.Contains("transactions"));
+bank.AddTransactions([BankSmsParser.Parse(Sms(MellatFrom, "حساب1234567890\nواریز10\nمانده30\n05/10/03-10:00"))!]);
+Check("cache includes new transactions", bank.GetTransactions().Count == count + 1);
+bank.Lock();
+var hidden = false;
+try { bank.GetTransactions(); } catch (InvalidOperationException) { hidden = true; }
+Check("cache is not readable after lock", hidden);
+store.Loads.Clear();
+bank.Login("ali", "secret123");
+Check("next session reads storage again", bank.GetTransactions().Count == count + 1 && store.Loads.Contains("transactions"));
+
+// ---- History paging ----
+var feed = new Feed<int>(Enumerable.Range(1, 75).ToList());
+var first = feed.Next();
+Check("first take is one page only", first.Count == 30 && first[0] == 1 && feed.HasMore);
+var second = feed.Next();
+var third = feed.Next();
+Check("pages continue without gaps", second[0] == 31 && third.Count == 15 && third[^1] == 75);
+Check("feed ends", !feed.HasMore && feed.Next().Count == 0);
+Check("empty feed", !new Feed<int>([]).HasMore);
+
+// ---- Navigation bar items per screen ----
+Check("home bar", NavSpec.For(AppScreen.Home).SequenceEqual(
+    [NavAction.Home, NavAction.AddAccount, NavAction.Settings, NavAction.Lock]));
+Check("account bar can scroll to top", NavSpec.For(AppScreen.Account).Contains(NavAction.Top));
+Check("form bar saves", NavSpec.For(AppScreen.AccountForm).Contains(NavAction.Save));
+Check("every screen can go home", Enum.GetValues<AppScreen>().All(x => NavSpec.For(x).Contains(NavAction.Home)));
+
 bank.Lock();
 var refused = false;
 try { await sync.RunAsync(); } catch (InvalidOperationException) { refused = true; }
@@ -141,7 +174,12 @@ sealed class MemoryStore : IRecordStore
             if (i < 0) Rows.Add(r); else Rows[i] = r;
         }
     }
-    public IReadOnlyList<StoredRecord> Load(string collection) => Rows.Where(r => r.Collection == collection).ToList();
+    public List<string> Loads { get; } = [];
+    public IReadOnlyList<StoredRecord> Load(string collection)
+    {
+        Loads.Add(collection);
+        return Rows.Where(r => r.Collection == collection).ToList();
+    }
     public void Clear() => Rows.Clear();
 }
 

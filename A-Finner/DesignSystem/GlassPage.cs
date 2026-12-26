@@ -11,6 +11,9 @@ public abstract class GlassPage : ContentPage
     private readonly Label _error = Glass.Text("", Tokens.Text.Label, Tokens.Text.Medium, Tokens.Palette.Anar);
     private readonly ActivityIndicator _spinner = new() { HeightRequest = 32 };
     private readonly Grid _frame;
+    private readonly ScrollView _scroll;
+    private readonly VerticalStackLayout _header;
+    private readonly ContentView _navigation = new();
     private bool _busy;
 
     protected VerticalStackLayout Body { get; } = new() { Spacing = Tokens.Space.L };
@@ -31,9 +34,15 @@ public abstract class GlassPage : ContentPage
             MaximumWidthRequest = Tokens.Size.ContentMaxWidth,
             SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.All),
         };
-        _frame.Add(new VerticalStackLayout { Spacing = Tokens.Space.Xs, Children = { _title, _subtitle } });
-        _frame.Add(new ScrollView { Content = Body }, 0, 1);
-        _frame.Add(new VerticalStackLayout { Spacing = Tokens.Space.S, Children = { _error, _spinner, Footer } }, 0, 2);
+        _header = new VerticalStackLayout { Spacing = Tokens.Space.Xs, Children = { _title, _subtitle } };
+        _scroll = new ScrollView { Content = Body };
+        _frame.Add(_header);
+        _frame.Add(_scroll, 0, 1);
+        _frame.Add(new VerticalStackLayout
+        {
+            Spacing = Tokens.Space.S,
+            Children = { _error, _spinner, Footer, _navigation },
+        }, 0, 2);
         _spinner.IsVisible = false;
 
         Content = new Grid
@@ -64,6 +73,28 @@ public abstract class GlassPage : ContentPage
         _subtitle.Text = subtitle;
         ShowError(null);
     }
+
+    /// <summary>Shows only the app mark in the header.</summary>
+    protected void SetHeaderLogo()
+    {
+        var logo = new Image
+        {
+            Source = "logo.png", WidthRequest = Tokens.Size.Logo, HeightRequest = Tokens.Size.Logo,
+            HorizontalOptions = LayoutOptions.Center,
+        };
+        SemanticProperties.SetDescription(logo, "A-Finner");
+        _header.Children.Clear();
+        _header.Add(logo);
+    }
+
+    /// <summary>Replaces the scrolling Body. Needed for virtualized lists, which must not sit in a ScrollView.</summary>
+    protected void SetContent(View content)
+    {
+        _frame.Remove(_scroll);
+        _frame.Add(content, 0, 1);
+    }
+
+    protected void SetNavigation(GlassNavBar bar) => _navigation.Content = bar.View;
 
     protected void ShowError(string? message)
     {

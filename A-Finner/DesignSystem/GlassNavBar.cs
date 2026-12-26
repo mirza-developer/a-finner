@@ -1,0 +1,71 @@
+using Microsoft.Maui.Controls.Shapes;
+using IconShape = Microsoft.Maui.Controls.Shapes.Path;
+
+namespace A_Finner.DesignSystem;
+
+/// <summary>24×24 stroke icons drawn as vectors, so they follow the theme without image files.</summary>
+public static class Icons
+{
+    public const string Home = "M3 11 L12 3 L21 11 M5 10 V20 H19 V10";
+    public const string Add = "M12 5 V19 M5 12 H19";
+    public const string Settings = "M4 7 H14 M18 7 H20 M16 5 V9 M4 17 H6 M10 17 H20 M8 15 V19";
+    public const string Lock = "M6 11 H18 V20 H6 Z M8 11 V8 C8 3 16 3 16 8 V11";
+    public const string Top = "M12 19 V5 M6 11 L12 5 L18 11";
+    public const string Check = "M5 12 L10 17 L19 7";
+}
+
+public sealed record NavItem(string Label, string Icon, Action OnTap, bool Selected = false);
+
+/// <summary>Floating glass capsule with equal-width items. Each screen passes its own items.</summary>
+public sealed class GlassNavBar
+{
+    public View View { get; }
+
+    public GlassNavBar(IReadOnlyList<NavItem> items)
+    {
+        var row = new Grid { ColumnSpacing = Tokens.Space.Xs, HeightRequest = Tokens.Size.NavBar };
+        for (var i = 0; i < items.Count; i++)
+        {
+            row.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            row.Add(Item(items[i]), i);
+        }
+        View = Glass.Surface(row, Tokens.Radius.Card, Tokens.Space.Xs);
+    }
+
+    private static View Item(NavItem item)
+    {
+        var tone = item.Selected ? Tokens.Palette.Firouzeh : Tokens.Palette.InkSoft;
+        var icon = new IconShape
+        {
+            Data = (Geometry)new PathGeometryConverter().ConvertFromInvariantString(item.Icon)!,
+            WidthRequest = Tokens.Size.Icon, HeightRequest = Tokens.Size.Icon,
+            StrokeThickness = 2, StrokeLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round,
+            HorizontalOptions = LayoutOptions.Center,
+        };
+        icon.SetAppTheme<Brush>(Shape.StrokeProperty,
+            new SolidColorBrush(tone.Light), new SolidColorBrush(tone.Dark));
+        var label = Glass.Text(item.Label, Tokens.Text.Caption, Tokens.Text.Medium, tone);
+        label.HorizontalTextAlignment = TextAlignment.Center;
+        label.MaxLines = 1;
+
+        var cell = new Grid();
+        if (item.Selected)
+        {
+            var pill = new Border
+            {
+                StrokeThickness = 0, Opacity = 0.14,
+                StrokeShape = new RoundRectangle { CornerRadius = Tokens.Radius.Control },
+            };
+            pill.Tint(VisualElement.BackgroundColorProperty, Tokens.Palette.Firouzeh);
+            cell.Add(pill);
+        }
+        cell.Add(new VerticalStackLayout { VerticalOptions = LayoutOptions.Center, Children = { icon, label } });
+
+        // A real button on top gives ripple, focus and TalkBack behaviour.
+        var hit = new Button { BackgroundColor = Colors.Transparent, BorderWidth = 0, CornerRadius = Tokens.Radius.Control };
+        SemanticProperties.SetDescription(hit, item.Selected ? $"{item.Label}، انتخاب‌شده" : item.Label);
+        hit.Clicked += (_, _) => item.OnTap();
+        cell.Add(hit);
+        return cell;
+    }
+}

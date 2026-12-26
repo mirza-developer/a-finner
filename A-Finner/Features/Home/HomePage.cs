@@ -1,47 +1,41 @@
 using A_Finner.Core.Messaging;
 using A_Finner.Core.Models;
-using A_Finner.Core.Security;
+using A_Finner.Core.Navigation;
 using A_Finner.Core.Storage;
 using A_Finner.Core.Text;
 using A_Finner.DesignSystem;
 using A_Finner.Features.Accounts;
-using A_Finner.Features.Login;
+using A_Finner.Features.Settings;
 
 namespace A_Finner.Features.Home;
 
 public sealed class HomePage : GlassPage, IRequiresUnlock
 {
     private readonly VaultService _vault;
-    private readonly IBiometricGate _biometric;
     private readonly Navigator _navigator;
     private readonly ISmsInbox _inbox;
     private readonly SmsSync _sync;
-    private readonly Switch _fingerprint = new();
     private readonly VerticalStackLayout _content = new() { Spacing = Tokens.Space.L };
     private IDisposable? _watch;
-    private bool _syncing, _reading, _again, _smsAllowed;
+    private bool _reading, _again, _smsAllowed;
 
-    public HomePage(VaultService vault, IBiometricGate biometric, Navigator navigator, ISmsInbox inbox, SmsSync sync)
+    public HomePage(VaultService vault, Navigator navigator, ISmsInbox inbox, SmsSync sync)
     {
-        (_vault, _biometric, _navigator, _inbox, _sync) = (vault, biometric, navigator, inbox, sync);
-        SetHeader($"سلام، {vault.GetProfile().Name}", "نمای کلی حساب‌ها");
+        (_vault, _navigator, _inbox, _sync) = (vault, navigator, inbox, sync);
+        SetHeaderLogo();
         Body.Add(_content);
-        Render();
+        SetNavigation(AppNav.For(AppScreen.Home, navigator, vault));
 
-        if (biometric.IsSupported)
+        Loaded += async (_, _) =>
         {
-            _fingerprint.IsToggled = vault.HasBiometric;
-            _fingerprint.Toggled += (_, e) => { if (!_syncing) Run(() => SetFingerprintAsync(e.Value)); };
-            Body.Add(Glass.SwitchRow("ورود با اثر انگشت", _fingerprint));
-        }
-
-        Footer.Add(Glass.Button("قفل و خروج", () =>
-        {
-            vault.Lock();
-            navigator.Go<LoginPage>();
-        }, ButtonKind.Glass));
-
-        Loaded += async (_, _) => await StartSmsAsync();
+            try
+            {
+                await Task.Run(() => _vault.GetTransactions()); // decrypt once, off the UI thread
+                Render();
+                await StartSmsAsync();
+            }
+            catch (Exception e) { Report(e); }
+        };
         Unloaded += (_, _) => { _watch?.Dispose(); _watch = null; };
     }
 
@@ -87,25 +81,17 @@ public sealed class HomePage : GlassPage, IRequiresUnlock
                 $"{string.Join("؛ ", sources)}. حساب را اضافه کنید یا شماره حساب را در «تاریخچه» ثبت کنید.",
                 Tokens.Text.Label, tone: Tokens.Palette.InkSoft));
         }
-        _content.Add(Glass.Button("افزودن حساب", () => _navigator.Go<AccountFormPage>(), ButtonKind.Glass));
 
         if (!_smsAllowed)
             _content.Add(Glass.Surface(new VerticalStackLayout
             {
-                Spacing = Tokens.Space.M,
+                Spacing = Tokens.Space.S,
                 Children =
                 {
-                    Glass.Text("برای به‌روزرسانی خودکار موجودی، اجازه خواندن پیامک لازم است. فقط پیامک‌های بلو و " +
-                               "بانک ملت پردازش می‌شوند و چیزی از گوشی خارج نمی‌شود."),
-                    Glass.Button("فعال‌سازی خواندن پیامک", () => Run(EnableSmsAsync)),
+                    Glass.Text("خواندن پیامک بانک غیرفعال است."),
+                    Glass.Button("فعال‌سازی در تنظیمات", () => _navigator.Go<SettingsPage>(), ButtonKind.Plain),
                 },
             }, Tokens.Radius.Field, Tokens.Space.L));
-    }
-
-    private async Task EnableSmsAsync()
-    {
-        if (await _inbox.RequestAccessAsync()) await StartSmsAsync();
-        else ShowError("اجازه داده نشد. از تنظیمات برنامه، مجوز پیامک را فعال کنید.");
     }
 
     private async Task StartSmsAsync()
@@ -143,25 +129,5 @@ public sealed class HomePage : GlassPage, IRequiresUnlock
     {
         System.Diagnostics.Debug.WriteLine(e.GetType().Name); // never log message contents
         if (_vault.IsUnlocked) ShowError("خواندن پیامک‌ها ممکن نشد.");
-    }
-
-    private async Task SetFingerprintAsync(bool enable)
-    {
-        if (!enable)
-        {
-            _vault.DisableBiometric();
-            return;
-        }
-        var key = _vault.ExportKeyForWrapping();
-        var blob = await _biometric.WrapAsync(key);
-        Array.Clear(key);
-        if (blob is { } b) _vault.EnableBiometric(b.Iv, b.Wrapped);
-        else
-        {
-            _syncing = true;
-            _fingerprint.IsToggled = false;
-            _syncing = false;
-            ShowError("اثر انگشت فعال نشد. ابتدا در تنظیمات دستگاه اثر انگشت ثبت کنید.");
-        }
     }
 }

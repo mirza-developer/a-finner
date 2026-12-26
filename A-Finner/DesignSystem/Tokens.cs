@@ -46,6 +46,6 @@ public static class Tokens
 
     public static class Size
     {
-        public const double Touch = 56, ContentMaxWidth = 520;
+        public const double Touch = 56, ContentMaxWidth = 520, Logo = 72, Icon = 24, NavBar = 64;
     }
 }

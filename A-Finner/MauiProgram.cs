@@ -6,6 +6,7 @@ using A_Finner.Features.Accounts;
 using A_Finner.Features.Home;
 using A_Finner.Features.Login;
 using A_Finner.Features.Onboarding;
+using A_Finner.Features.Settings;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.Handlers;
 using Microsoft.Maui.Storage;
@@ -43,6 +44,7 @@ namespace A_Finner
             services.AddSingleton(p => new SmsSync(p.GetRequiredService<ISmsInbox>(), p.GetRequiredService<VaultService>()));
             services.AddSingleton<Navigator>();
             services.AddTransient<AccountPage>();
+            services.AddTransient<SettingsPage>();
             services.AddTransient<AccountFormPage>();
             services.AddTransient<OnboardingPage>();
             services.AddTransient<LoginPage>();

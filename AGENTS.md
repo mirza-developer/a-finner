@@ -29,6 +29,10 @@ Android-only .NET MAUI app (net11.0-android, min API 30), Persian and RTL. UI is
 - Google Play strictly restricts SMS permissions; check eligibility before planning a Play release.
 
 ## Screens and access
+- Every signed-in page sets a navigation bar: add the screen to `NavSpec`, wire actions in `AppNav`, test the items.
+- Settings belong in `Features/Settings`, not on Home.
+- Lists that can grow use `CollectionView` + `Feed<T>`, with a recyclable row like `TransactionView`.
+- `VaultService` caches decrypted transactions per session; any new write or lock path must keep that cache correct.
 - A page showing personal data implements `IRequiresUnlock`; open pages only through `Navigator.Go<T>`.
 - There is one local user and no roles: the unlocked vault is the authorization. Every data read or write goes through `VaultService`, which throws when locked.
 - Secondary pages provide a back button and override `OnBackButtonPressed`.

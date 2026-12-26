@@ -6,6 +6,8 @@ Android-only personal finance app in Persian (RTL), built with .NET MAUI (.NET 1
 - Five-step first run: name, age, bank accounts with opening balance (toman), user name and password, optional fingerprint.
 - Password or fingerprint login, home overview, lock button, auto-lock after 30 s in the background.
 - Bank SMS tracking (Blu, Mellat): current balance and transaction history per account. See below.
+- Glass navigation bar, settings screen (fingerprint, SMS access), history that loads 30 rows at a time.
+- Adaptive app icon with a themed (monochrome) variant.
 - Encrypted on-device storage. No network permission in Release builds, no cloud backup.
 - "Firouzeh Glass" design system ([DESIGN.md](DESIGN.md)).
 
@@ -15,7 +17,7 @@ Android-only personal finance app in Persian (RTL), built with .NET MAUI (.NET 1
 | Blu (بلوبانک) | 0999 998 7641 | واریز پول، برداشت پول، برگشت پول |
 | Mellat (ملت) | Bank Mellat | واریز، برداشت |
 
-- Turn it on from the home screen and allow SMS access. The last 90 days are imported, then new messages are read while the app is unlocked, or at the next unlock. A message deleted before that is missed.
+- Turn it on under «تنظیمات» and allow SMS access. The last 90 days are imported, then new messages are read while the app is unlocked, or at the next unlock. A message deleted before that is missed.
 - The balance is the one the bank wrote in the newest message; until then it is your opening balance.
 - Banks send rial; the app shows toman, rounded down.
 - Mellat messages carry an account number. With one Mellat account it is learned automatically; with several, enter each number under «تاریخچه».

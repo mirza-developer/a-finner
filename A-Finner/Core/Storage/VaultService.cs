@@ -21,6 +21,8 @@ public sealed class VaultService(IKeyFile keyFile, IDeviceSealer sealer, IRecord
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly Lock _gate = new();
     private byte[]? _key;
+    // Decrypted once per unlocked session; dropped on Lock.
+    private List<SmsTransaction>? _transactions;
 
     public bool IsRegistered => keyFile.Exists;
     public bool IsUnlocked => _key is not null;
@@ -128,8 +130,16 @@ public sealed class VaultService(IKeyFile keyFile, IDeviceSealer sealer, IRecord
     public IReadOnlyList<BankAccount> GetAccounts() =>
         store.Load(Accounts).Select(r => Decrypt(Key, r, VaultJson.Default.BankAccount)).ToList();
 
-    public IReadOnlyList<SmsTransaction> GetTransactions() =>
-        store.Load(Transactions).Select(r => Decrypt(Key, r, VaultJson.Default.SmsTransaction)).ToList();
+    public IReadOnlyList<SmsTransaction> GetTransactions()
+    {
+        lock (_gate)
+        {
+            var key = Key; // throws when locked, even if a cache existed
+            _transactions ??= store.Load(Transactions)
+                .Select(r => Decrypt(key, r, VaultJson.Default.SmsTransaction)).ToList();
+            return _transactions.ToList();
+        }
+    }
 
     /// <summary>Adds an account or replaces the one with the same id.</summary>
     public void SaveAccount(BankAccount account)
@@ -144,7 +154,8 @@ public sealed class VaultService(IKeyFile keyFile, IDeviceSealer sealer, IRecord
         {
             var key = Key;
             var accounts = GetAccounts().ToList();
-            var known = store.Load(Transactions).Select(r => r.Id).ToHashSet();
+            var known = GetTransactions().Select(t => t.Id).ToHashSet();
+            var added = new List<SmsTransaction>();
             var records = new List<StoredRecord>();
             foreach (var t in incoming.Where(t => known.Add(t.Id)))
             {
@@ -156,11 +167,13 @@ public sealed class VaultService(IKeyFile keyFile, IDeviceSealer sealer, IRecord
                     accounts[accounts.IndexOf(account)] = learned;
                     records.Add(Encrypt(key, Accounts, learned.Id, learned, VaultJson.Default.BankAccount));
                 }
-                records.Add(Encrypt(key, Transactions, t.Id, t with { AccountId = account?.Id },
-                    VaultJson.Default.SmsTransaction));
+                var stored = t with { AccountId = account?.Id };
+                added.Add(stored);
+                records.Add(Encrypt(key, Transactions, t.Id, stored, VaultJson.Default.SmsTransaction));
             }
             if (records.Count > 0) store.Save(records);
-            return records.Count(r => r.Collection == Transactions);
+            _transactions!.AddRange(added);
+            return added.Count;
         }
     }
 
@@ -170,6 +183,7 @@ public sealed class VaultService(IKeyFile keyFile, IDeviceSealer sealer, IRecord
         {
             if (_key is not null) CryptographicOperations.ZeroMemory(_key);
             _key = null;
+            _transactions = null;
         }
     }
 

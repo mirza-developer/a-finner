@@ -56,7 +56,29 @@ Never add letter spacing to Persian text. Line height 1.25.
 | Button | `Glass.Button` | `Primary`, `Glass`, `Plain`, `Danger` |
 | Input | `Glass.Input` + `Glass.Field` | visible label, never placeholder-only |
 | Switch row | `Glass.SwitchRow` | settings toggles |
+| Navigation bar | `GlassNavBar` | floating glass capsule; `Icons` + label per item; selected item has a tinted pill |
 | Screen | `GlassPage` | header, scrolling body, bottom-docked footer, busy and error states |
+
+### Navigation bar
+- Items per screen are declared in `Core/Navigation/NavSpec.cs`, wired in `Features/AppNav.cs`, and listed right to left.
+- At most four items, each with icon and label. Home leads; «خروج» is last.
+- Signed-in screens use it; login and onboarding do not.
+
+| Screen | Items |
+|---|---|
+| Home | خانه، حساب جدید، تنظیمات، خروج |
+| Settings | خانه، تنظیمات، خروج |
+| Account | خانه، ابتدای فهرست، تنظیمات، خروج |
+| Account form | خانه، افزودن |
+
+### Header and lists
+- Home shows only the app mark (`SetHeaderLogo`, 72). Other screens show a title and subtitle.
+- Long lists use `CollectionView` through `SetContent` (never inside a `ScrollView`), load with `Feed<T>`, and use rows without shadows.
+
+### App icon
+Turquoise-to-lapis gradient, a glass disc, three rising bars and a saffron sparkle. Sources in `Resources/AppIcon`
+(background, foreground, monochrome for Android 13+ themed icons). Keep foreground content within a 139-unit
+radius of the center of the 456 canvas (adaptive-icon safe zone). `splash.svg` and `Images/logo.svg` repeat the mark.
 
 ## 7. Screen pattern
 ```csharp
