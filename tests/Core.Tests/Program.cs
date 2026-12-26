@@ -1,4 +1,5 @@
 // Dependency-free test runner: dotnet run --project tests/Core.Tests
+using A_Finner.Core.Messaging;
 using A_Finner.Core.Models;
 using A_Finner.Core.Security;
 using A_Finner.Core.Storage;
@@ -52,7 +53,76 @@ Check("lockout cap", LockoutPolicy.DelayAfter(100) == TimeSpan.FromHours(1));
 
 vault.Reset();
 Check("reset erases", !vault.IsRegistered && store.Rows.Count == 0);
+
+// ---- Bank SMS: real bank formats, with made-up names, numbers and balances ----
+const string BluFrom = "+989999987641", MellatFrom = "Bank Mellat";
+var at = new DateTimeOffset(2026, 12, 26, 6, 0, 0, TimeSpan.Zero);
+SmsMessage Sms(string from, string body) => new(from, body, at);
+var cashback = Sms(BluFrom, "بلو\nبرگشت پول\nسارا عزیز ،241,200 ریال معادل 3.0 درصد از خرید فروشگاه نمونه به حساب شما برگشت.\nموجودی: 52,000,200 ریال\n۱۴۰۵.۰۹.۳۰\n۱۸:۳۹");
+var bluIn = Sms(BluFrom, "بلو\nواریز پول\nسارا عزیز، 220,000,000ریال به حساب شما نشست.\nموجودی: 120,289,100 ریال\n۱:۲۲\n۱۴۰۵.۰۹.۲۹");
+var bluOut = Sms(BluFrom, "بلو\r\nبرداشت پول\r\nسارا عزیز، 1,790,000ریال از حساب شما پرید.\r\nموجودی: 2,500,200 ریال\r\n۸:۲۳\r\n۱۴۰۵.۱۰.۰۵");
+var melIn = Sms(MellatFrom, "حساب1234567890\nواریز707,422,549\nمانده808,486,095\n05/10/01-09:32");
+var melOut = Sms(MellatFrom, "حساب1234567890\nبرداشت118,302,500\nمانده690,183,595\n05/10/01-09:36");
+
+bool Is(SmsMessage m, TransactionKind kind, long amount, long balance, string date)
+{
+    var t = BankSmsParser.Parse(m);
+    return t is not null && t.Kind == kind && t.AmountRial == amount && t.BalanceRial == balance
+        && BankSmsParser.FormatDate(t.OccurredAtUnix) == PersianText.ToPersianDigits(date);
+}
+Check("blu cashback", Is(cashback, TransactionKind.Cashback, 241_200, 52_000_200, "1405/09/30، 18:39"));
+Check("blu cashback merchant", BankSmsParser.Parse(cashback)!.Merchant == "فروشگاه نمونه");
+Check("blu deposit", Is(bluIn, TransactionKind.Deposit, 220_000_000, 120_289_100, "1405/09/29، 01:22"));
+Check("blu withdrawal", Is(bluOut, TransactionKind.Withdrawal, 1_790_000, 2_500_200, "1405/10/05، 08:23"));
+Check("mellat deposit", Is(melIn, TransactionKind.Deposit, 707_422_549, 808_486_095, "1405/10/01، 09:32"));
+Check("mellat withdrawal", Is(melOut, TransactionKind.Withdrawal, 118_302_500, 690_183_595, "1405/10/01، 09:36"));
+Check("mellat account number", BankSmsParser.Parse(melIn)!.AccountNumber == "1234567890");
+Check("blu sender forms", new[] { "0999 998 7641", "09999987641", "+989999987641", "00989999987641" }.All(x => BankSmsParser.BankOf(x) == Banks.Blu));
+Check("unknown sender ignored", BankSmsParser.Parse(Sms("+989121234567", bluIn.Body)) is null);
+Check("non-transaction ignored", BankSmsParser.Parse(Sms(MellatFrom, "رمز یکبار مصرف: 123456")) is null);
+
+// ---- Import, matching and balances ----
+var bank = New();
+bank.Create("ali", "secret123", new UserProfile("علی", 30),
+    [new BankAccount("m", Banks.Mellat, "ملت", 100), new BankAccount("b", Banks.Blu, "بلو", 200)]);
+BankAccount Account(string id) => bank.GetAccounts().Single(a => a.Id == id);
+long Balance(string id) => Ledger.BalanceRial(Account(id), Ledger.History(Account(id), bank.GetAccounts(), bank.GetTransactions()));
+Check("opening balance in rial before SMS", Balance("m") == 1000);
+
+var source = new FakeSms([melOut, melIn, cashback, bluOut, bluIn]);
+var sync = new SmsSync(source, bank, new TestClock());
+Check("imports all five", await sync.RunAsync() == 5);
+Check("second sync adds nothing", await sync.RunAsync() == 0 && bank.GetTransactions().Count == 5);
+Check("mellat balance from newest message, not arrival order", Balance("m") == 690_183_595);
+Check("blu balance from newest message", Balance("b") == 2_500_200);
+Check("account number learned", Account("m").AccountNumber == "1234567890");
+Check("account order kept after update", bank.GetAccounts()[0].Id == "m");
+Check("no message text stored", bank.GetTransactions().All(t => !t.ToString().Contains("سارا")));
+
+var other = BankSmsParser.Parse(Sms(MellatFrom, "حساب1111111111\nواریز10\nمانده20\n05/10/02-10:00"))!;
+bank.AddTransactions([other]);
+Check("other account number stays unmatched", Ledger.AccountFor(other, bank.GetAccounts()) is null && Balance("m") == 690_183_595);
+bank.SaveAccount(new BankAccount("m2", Banks.Mellat, "دوم", 0, "1111111111"));
+Check("adding its account links it", Balance("m2") == 20);
+bank.SaveAccount(new BankAccount("b2", Banks.Blu, "بلو دوم", 0));
+Check("second blu account keeps old history", Balance("b") == 2_500_200 && Balance("b2") == 0);
+Check("sum saturates", Ledger.Sum([long.MaxValue, 1]) == long.MaxValue);
+Check("account number rules", Validation.AccountNumber("") is null && Validation.AccountNumber("۱۲۳۴۵۶۷۸۹۰") is null && Validation.AccountNumber("12ab") is not null);
+var old = System.Text.Json.JsonSerializer.Deserialize<BankAccount>("""{"Id":"x","BankName":"ملت","Title":"t","InitialBalanceToman":5}""");
+Check("accounts saved by the previous version still load", old is { AccountNumber: null, InitialBalanceToman: 5 });
+bank.Lock();
+var refused = false;
+try { await sync.RunAsync(); } catch (InvalidOperationException) { refused = true; }
+Check("locked vault refuses SMS import", refused);
+bank.Reset();
+
 return failed;
+
+sealed class FakeSms(IReadOnlyList<SmsMessage> messages) : ISmsSource
+{
+    public Task<IReadOnlyList<SmsMessage>> ReadSinceAsync(DateTimeOffset since, CancellationToken cancellation = default) =>
+        Task.FromResult(messages);
+}
 
 sealed class NoSealer : IDeviceSealer
 {
@@ -63,7 +133,14 @@ sealed class NoSealer : IDeviceSealer
 sealed class MemoryStore : IRecordStore
 {
     public List<StoredRecord> Rows { get; } = [];
-    public void Save(IReadOnlyList<StoredRecord> records) => Rows.AddRange(records);
+    public void Save(IReadOnlyList<StoredRecord> records)
+    {
+        foreach (var r in records)
+        {
+            var i = Rows.FindIndex(x => x.Collection == r.Collection && x.Id == r.Id);
+            if (i < 0) Rows.Add(r); else Rows[i] = r;
+        }
+    }
     public IReadOnlyList<StoredRecord> Load(string collection) => Rows.Where(r => r.Collection == collection).ToList();
     public void Clear() => Rows.Clear();
 }

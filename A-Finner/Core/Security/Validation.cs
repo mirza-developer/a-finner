@@ -22,6 +22,20 @@ public static class Validation
             ? null : "رمز عبور حداقل ۸ نویسه و شامل حرف و عدد باشد.";
     }
 
+    /// <summary>Optional; digits only when given.</summary>
+    public static string? AccountNumber(string? v)
+    {
+        var n = NormalizeAccountNumber(v);
+        return n is null || (n.Length is >= 5 and <= 26 && n.All(char.IsAsciiDigit))
+            ? null : "شماره حساب باید ۵ تا ۲۶ رقم باشد.";
+    }
+
+    public static string? NormalizeAccountNumber(string? v)
+    {
+        var n = PersianText.ToLatinDigits(v).Replace(" ", "").Replace("-", "");
+        return n.Length == 0 ? null : n;
+    }
+
     public static string NormalizeUsername(string? v) => PersianText.ToLatinDigits(v).Trim().ToLowerInvariant();
 
     // Digits are unified so a password typed on a Persian keyboard still matches.

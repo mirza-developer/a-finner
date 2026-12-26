@@ -17,7 +17,7 @@ public sealed class VaultService(IKeyFile keyFile, IDeviceSealer sealer, IRecord
     TimeProvider? clock = null, int iterations = PasswordKey.DefaultIterations)
 {
     private const string WrapContext = "a-finner/dek/v1";
-    private const string Profile = "profile", Accounts = "accounts";
+    private const string Profile = "profile", Accounts = "accounts", Transactions = "transactions";
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly Lock _gate = new();
     private byte[]? _key;
@@ -127,6 +127,42 @@ public sealed class VaultService(IKeyFile keyFile, IDeviceSealer sealer, IRecord
 
     public IReadOnlyList<BankAccount> GetAccounts() =>
         store.Load(Accounts).Select(r => Decrypt(Key, r, VaultJson.Default.BankAccount)).ToList();
+
+    public IReadOnlyList<SmsTransaction> GetTransactions() =>
+        store.Load(Transactions).Select(r => Decrypt(Key, r, VaultJson.Default.SmsTransaction)).ToList();
+
+    /// <summary>Adds an account or replaces the one with the same id.</summary>
+    public void SaveAccount(BankAccount account)
+    {
+        lock (_gate) store.Save([Encrypt(Key, Accounts, account.Id, account, VaultJson.Default.BankAccount)]);
+    }
+
+    /// <summary>Stores only unseen transactions and returns how many were new.</summary>
+    public int AddTransactions(IReadOnlyList<SmsTransaction> incoming)
+    {
+        lock (_gate)
+        {
+            var key = Key;
+            var accounts = GetAccounts().ToList();
+            var known = store.Load(Transactions).Select(r => r.Id).ToHashSet();
+            var records = new List<StoredRecord>();
+            foreach (var t in incoming.Where(t => known.Add(t.Id)))
+            {
+                var account = Ledger.AccountFor(t, accounts);
+                // First numbered message of a bank with a single account: remember the number.
+                if (account is { AccountNumber: null } && t.AccountNumber is not null)
+                {
+                    var learned = account with { AccountNumber = t.AccountNumber };
+                    accounts[accounts.IndexOf(account)] = learned;
+                    records.Add(Encrypt(key, Accounts, learned.Id, learned, VaultJson.Default.BankAccount));
+                }
+                records.Add(Encrypt(key, Transactions, t.Id, t with { AccountId = account?.Id },
+                    VaultJson.Default.SmsTransaction));
+            }
+            if (records.Count > 0) store.Save(records);
+            return records.Count(r => r.Collection == Transactions);
+        }
+    }
 
     public void Lock()
     {

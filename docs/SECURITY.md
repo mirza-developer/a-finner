@@ -6,6 +6,13 @@
 - Optionally it is also wrapped by a Keystore key that requires a strong biometric for each use and is invalidated when fingerprints change.
 - The header holding these values is sealed by a second, non-exportable Keystore key (StrongBox when available), so copied files cannot be attacked on another machine.
 
+## SMS
+- `READ_SMS` only, requested on demand. Messages from other senders are skipped on device; only extracted fields are stored, encrypted. SMS text is not stored, logged or sent.
+- A sender name can be spoofed, so SMS balances are informational, not proof of funds.
+
+## Access control
+Single local user. Pages with personal data are not built while locked, and the vault refuses reads and writes without the key.
+
 ## Protections
 Persistent login lockout (30 s after 5 failures, doubling to 1 h), auto-lock, FLAG_SECURE (Release),
 overlay/tapjacking defenses, backup and device transfer excluded, no network use.

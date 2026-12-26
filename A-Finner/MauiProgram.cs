@@ -1,6 +1,8 @@
+using A_Finner.Core.Messaging;
 using A_Finner.Core.Security;
 using A_Finner.Core.Storage;
 using A_Finner.Droid;
+using A_Finner.Features.Accounts;
 using A_Finner.Features.Home;
 using A_Finner.Features.Login;
 using A_Finner.Features.Onboarding;
@@ -37,7 +39,11 @@ namespace A_Finner
             services.AddSingleton<IKeyFile>(_ => new FileKeyFile(Path.Combine(FileSystem.AppDataDirectory, "vault.key")));
             services.AddSingleton(p => new VaultService(p.GetRequiredService<IKeyFile>(),
                 p.GetRequiredService<IDeviceSealer>(), p.GetRequiredService<IRecordStore>()));
+            services.AddSingleton<ISmsInbox, InboxSmsSource>();
+            services.AddSingleton(p => new SmsSync(p.GetRequiredService<ISmsInbox>(), p.GetRequiredService<VaultService>()));
             services.AddSingleton<Navigator>();
+            services.AddTransient<AccountPage>();
+            services.AddTransient<AccountFormPage>();
             services.AddTransient<OnboardingPage>();
             services.AddTransient<LoginPage>();
             services.AddTransient<HomePage>();

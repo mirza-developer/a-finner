@@ -73,6 +73,11 @@ public sealed class ExamplePage : GlassPage
 ```
 Put it in `Features/<Name>/`, register it as transient in `MauiProgram`, open it with `Navigator.Go<T>()`.
 
+### Money and history
+- Balance cards: label, amount, then actions. The total uses Display in Firouzeh.
+- Transaction rows show kind, signed amount, balance and Shamsi date. Money in is Firouzeh, money out is Anar; the word and +/− sign must also say it, never color alone.
+- Permission requests: explain in a glass card first, with the button that triggers the system dialog.
+
 ## 8. RTL and Persian
 - `GlassPage` sets `FlowDirection.RightToLeft`; use `Start`/`End`, never assume left or right.
 - Show digits with `PersianText.ToPersianDigits` / `PersianText.Toman`; accept Persian, Arabic and Latin input.

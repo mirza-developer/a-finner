@@ -27,7 +27,8 @@ public sealed class SqliteRecordStore() : SQLiteOpenHelper(Android.App.Applicati
                 values.Put("id", r.Id);
                 values.Put("updated_at", r.UpdatedAt);
                 values.Put("payload", r.Payload);
-                db.ReplaceOrThrow("records", null, values);
+                if (db.Update("records", values, "collection = ? AND id = ?", [r.Collection, r.Id]) == 0)
+                    db.InsertOrThrow("records", null, values);
             }
             db.SetTransactionSuccessful();
         }

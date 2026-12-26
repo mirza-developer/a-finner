@@ -10,11 +10,6 @@ namespace A_Finner.Features.Onboarding;
 /// <summary>Five steps: name, age, bank accounts, credentials, fingerprint. Nothing is saved until the end.</summary>
 public sealed class OnboardingPage : GlassPage
 {
-    private static readonly string[] Banks =
-    [
-        "ملی ایران", "ملت", "تجارت", "صادرات ایران", "سپه", "مسکن", "کشاورزی", "رفاه کارگران", "پاسارگاد",
-        "پارسیان", "سامان", "اقتصاد نوین", "شهر", "سینا", "دی", "رسالت", "مهر ایران", "بلوبانک", "سایر",
-    ];
     private const int Steps = 5;
 
     private readonly VaultService _vault;
@@ -23,7 +18,7 @@ public sealed class OnboardingPage : GlassPage
 
     private readonly Entry _name = Glass.Input("مثلاً سارا", maxLength: 60);
     private readonly Entry _age = Glass.Input("مثلاً ۳۰", Keyboard.Numeric, maxLength: 3);
-    private readonly Picker _bank = new() { Title = "انتخاب بانک", ItemsSource = Banks, FontFamily = Tokens.Text.Regular };
+    private readonly Picker _bank = new() { Title = "انتخاب بانک", ItemsSource = Banks.All, FontFamily = Tokens.Text.Regular };
     private readonly Entry _accountTitle = Glass.Input("مثلاً حساب حقوق", maxLength: 40);
     private readonly Entry _amount = Glass.Input("مثلاً ۵٬۰۰۰٬۰۰۰", Keyboard.Numeric, maxLength: 22);
     private readonly Entry _username = Glass.Input("نام کاربری", Keyboard.Plain, maxLength: 32);
