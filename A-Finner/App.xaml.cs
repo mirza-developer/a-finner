@@ -1,17 +1,6 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-
-namespace A_Finner
+﻿namespace A_Finner
 {
     public partial class App : Application
     {
-        public App()
-        {
-            InitializeComponent();
-        }
-
-        protected override Window CreateWindow(IActivationState? activationState)
-        {
-            return new Window(new AppShell());
-        }
     }
 }
