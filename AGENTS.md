@@ -32,6 +32,10 @@ Android-only .NET MAUI app (net11.0-android, min API 30), Persian and RTL. UI is
 - `Core/Models/Categories.cs` holds the categories and their stored numbers. Add new ones with new numbers; never renumber.
 - Notes live in the `notes` collection keyed by transaction id, so SMS re-import cannot overwrite them. Write only through `VaultService.SaveNote`, which validates.
 
+## Selecting and editing
+- Use `HoldableView` for press-and-hold; do not use `LongPressGestureRecognizer` (Android fixes it at about 400 ms).
+- Account input is validated by `AccountRules`, for both add and edit. Before saving an edit, warn if `Ledger.DetachedBy` is above zero.
+
 ## Screens and access
 - Every signed-in page sets a navigation bar: add the screen to `NavSpec`, wire actions in `AppNav`, test the items.
 - Settings belong in `Features/Settings`, not on Home.

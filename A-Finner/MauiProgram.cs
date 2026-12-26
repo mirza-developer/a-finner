@@ -1,6 +1,7 @@
 using A_Finner.Core.Messaging;
 using A_Finner.Core.Security;
 using A_Finner.Core.Storage;
+using A_Finner.DesignSystem;
 using A_Finner.Droid;
 using A_Finner.Features.Accounts;
 using A_Finner.Features.Home;
@@ -33,6 +34,11 @@ namespace A_Finner
             EntryHandler.Mapper.AppendToMapping("Glass", (h, _) => Clear(h.PlatformView));
             EditorHandler.Mapper.AppendToMapping("Glass", (h, _) => Clear(h.PlatformView));
             PickerHandler.Mapper.AppendToMapping("Glass", (h, _) => Clear(h.PlatformView));
+
+            ContentViewHandler.Mapper.AppendToMapping("Hold", (h, view) =>
+            {
+                if (view is HoldableView holdable) HoldGesture.Attach(h.PlatformView, holdable.RaiseHeld);
+            });
 
             var services = builder.Services;
             services.AddSingleton<IRecordStore, SqliteRecordStore>();

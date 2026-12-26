@@ -26,8 +26,17 @@ internal static class AppNav
                 action == NavAction.Cancel ? cancel : () => pick(action), action == active);
         }).ToList());
 
+    /// <summary>Bar shown on the main page while an account is selected.</summary>
+    public static GlassNavBar ForAccount(Action edit, Action history, Action cancel) =>
+        new(NavSpec.For(AppScreen.AccountSelection).Select(action => action switch
+        {
+            NavAction.EditAccount => new NavItem("ویرایش حساب", Icons.Edit, edit),
+            NavAction.History => new NavItem("تاریخچه", Icons.History, history),
+            _ => new NavItem("انصراف", Icons.Close, cancel),
+        }).ToList());
+
     public static GlassNavBar For(AppScreen screen, Navigator navigator, VaultService vault,
-        Action? top = null, Action? save = null) =>
+        Action? top = null, Action? save = null, string saveLabel = "افزودن") =>
         new(NavSpec.For(screen).Select(action => action switch
         {
             NavAction.Home => new NavItem("خانه", Icons.Home,
@@ -41,7 +50,7 @@ internal static class AppNav
                 navigator.Go<LoginPage>();
             }),
             NavAction.Top => new NavItem("ابتدای فهرست", Icons.Top, top ?? throw new ArgumentNullException(nameof(top))),
-            NavAction.Save => new NavItem("افزودن", Icons.Check, save ?? throw new ArgumentNullException(nameof(save))),
+            NavAction.Save => new NavItem(saveLabel, Icons.Check, save ?? throw new ArgumentNullException(nameof(save))),
             _ => throw new ArgumentOutOfRangeException(nameof(screen)),
         }).ToList());
 }

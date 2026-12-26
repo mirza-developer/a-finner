@@ -87,6 +87,20 @@ public abstract class GlassPage : ContentPage
         _header.Add(logo);
     }
 
+    /// <summary>Replaces title and subtitle with a custom header.</summary>
+    protected void SetHeaderContent(View content)
+    {
+        _header.Children.Clear();
+        _header.Add(content);
+    }
+
+    /// <summary>Tighter margins for list screens, so more rows fit.</summary>
+    protected void UseCompactSpacing()
+    {
+        _frame.Padding = new Thickness(Tokens.Space.M, Tokens.Space.S);
+        _frame.RowSpacing = Tokens.Space.S;
+    }
+
     /// <summary>Replaces the scrolling Body. Needed for virtualized lists, which must not sit in a ScrollView.</summary>
     protected void SetContent(View content)
     {

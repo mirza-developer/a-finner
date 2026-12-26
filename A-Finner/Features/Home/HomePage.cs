@@ -16,6 +16,8 @@ public sealed class HomePage : GlassPage, IRequiresUnlock
     private readonly ISmsInbox _inbox;
     private readonly SmsSync _sync;
     private readonly VerticalStackLayout _content = new() { Spacing = Tokens.Space.L };
+    private readonly Dictionary<string, AccountCard> _cards = [];
+    private string? _selectedId;
     private IDisposable? _watch;
     private bool _reading, _again, _smsAllowed;
 
@@ -58,18 +60,14 @@ public sealed class HomePage : GlassPage, IRequiresUnlock
             },
         }));
 
+        _cards.Clear();
         foreach (var (a, history) in rows)
-            _content.Add(Glass.Surface(new VerticalStackLayout
-            {
-                Spacing = Tokens.Space.Xs,
-                Children =
-                {
-                    Glass.Text(a.Title, Tokens.Text.Title, Tokens.Text.Medium),
-                    Glass.Text($"بانک {a.BankName}", Tokens.Text.Label, tone: Tokens.Palette.InkSoft),
-                    Glass.Text(PersianText.Toman(Ledger.BalanceRial(a, history) / 10), font: Tokens.Text.Bold),
-                    Glass.Button("تاریخچه", () => _navigator.Go<AccountPage>(p => p.Show(a.Id)), ButtonKind.Plain),
-                },
-            }, Tokens.Radius.Field, Tokens.Space.L));
+        {
+            var card = new AccountCard(a, Ledger.BalanceRial(a, history), () => Select(a.Id), () => OpenHistory(a.Id));
+            card.SetSelected(a.Id == _selectedId);
+            _cards[a.Id] = card;
+            _content.Add(card);
+        }
 
         var unmatched = transactions.Where(t => Ledger.AccountFor(t, accounts) is null).ToList();
         if (unmatched.Count > 0)
@@ -78,7 +76,7 @@ public sealed class HomePage : GlassPage, IRequiresUnlock
                 ? $"بانک {t.BankName}" : $"بانک {t.BankName}، حساب {t.AccountNumber}").Distinct();
             _content.Add(Glass.Text(
                 $"{PersianText.ToPersianDigits(unmatched.Count.ToString())} تراکنش به حسابی وصل نیست: " +
-                $"{string.Join("؛ ", sources)}. حساب را اضافه کنید یا شماره حساب را در «تاریخچه» ثبت کنید.",
+                $"{string.Join("؛ ", sources)}. حساب را اضافه کنید، یا روی حساب نگه دارید و شماره حساب را ویرایش کنید.",
                 Tokens.Text.Label, tone: Tokens.Palette.InkSoft));
         }
 
@@ -92,6 +90,32 @@ public sealed class HomePage : GlassPage, IRequiresUnlock
                     Glass.Button("فعال‌سازی در تنظیمات", () => _navigator.Go<SettingsPage>(), ButtonKind.Plain),
                 },
             }, Tokens.Radius.Field, Tokens.Space.L));
+    }
+
+    private void OpenHistory(string id) => _navigator.Go<AccountPage>(p => p.Show(id));
+
+    private void Select(string id)
+    {
+        if (!_vault.IsUnlocked) return;
+        _selectedId = id;
+        foreach (var (cardId, card) in _cards) card.SetSelected(cardId == id);
+        SemanticScreenReader.Announce("حساب انتخاب شد");
+        SetNavigation(AppNav.ForAccount(
+            () => _navigator.Go<AccountFormPage>(p => p.Edit(id)), () => OpenHistory(id), Deselect));
+    }
+
+    private void Deselect()
+    {
+        _selectedId = null;
+        foreach (var card in _cards.Values) card.SetSelected(false);
+        SetNavigation(AppNav.For(AppScreen.Home, _navigator, _vault));
+    }
+
+    protected override bool OnBackButtonPressed()
+    {
+        if (_selectedId is null) return base.OnBackButtonPressed();
+        Deselect();
+        return true;
     }
 
     private async Task StartSmsAsync()

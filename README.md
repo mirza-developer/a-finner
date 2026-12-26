@@ -6,6 +6,7 @@ Android-only personal finance app in Persian (RTL), built with .NET MAUI (.NET 1
 - Five-step first run: name, age, bank accounts with opening balance (toman), user name and password, optional fingerprint.
 - Password or fingerprint login, home overview, lock button, auto-lock after 30 s in the background.
 - Bank SMS tracking (Blu, Mellat): current balance and transaction history per account. See below.
+- Hold an account on the main page to edit all of its data.
 - Hold a payment to give it a category, a label (with suggestions) and a description.
 - Glass navigation bar, settings screen (fingerprint, SMS access), history that loads 30 rows at a time.
 - Adaptive app icon with a themed (monochrome) variant.
@@ -21,7 +22,7 @@ Android-only personal finance app in Persian (RTL), built with .NET MAUI (.NET 1
 - Turn it on under «تنظیمات» and allow SMS access. The last 90 days are imported, then new messages are read while the app is unlocked, or at the next unlock. A message deleted before that is missed.
 - The balance is the one the bank wrote in the newest message; until then it is your opening balance.
 - Banks send rial; the app shows toman, rounded down.
-- Mellat messages carry an account number. With one Mellat account it is learned automatically; with several, enter each number under «تاریخچه».
+- Mellat messages carry an account number. With one Mellat account it is learned automatically; with several, hold each account, choose «ویرایش حساب» and enter its number.
 - If the permission is greyed out for a sideloaded APK: system Settings > Apps > A-Finner > ⋮ > Allow restricted settings.
 
 ## Categories

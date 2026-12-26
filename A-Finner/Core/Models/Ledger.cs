@@ -21,6 +21,16 @@ public static class Ledger
         all.Where(t => AccountFor(t, accounts)?.Id == account.Id)
             .OrderByDescending(t => t.OccurredAtUnix).ThenByDescending(t => t.ReceivedAtUnix).ToList();
 
+    /// <summary>How many transactions would leave this account if it were saved as <paramref name="updated"/>.</summary>
+    public static int DetachedBy(BankAccount updated, IReadOnlyList<BankAccount> accounts,
+        IReadOnlyList<SmsTransaction> all)
+    {
+        var before = accounts.First(a => a.Id == updated.Id);
+        var after = accounts.Select(a => a.Id == updated.Id ? updated : a).ToList();
+        var kept = History(updated, after, all).Select(t => t.Id).ToHashSet();
+        return History(before, accounts, all).Count(t => !kept.Contains(t.Id));
+    }
+
     /// <summary>The bank's balance from the newest message, else the opening balance.</summary>
     public static long BalanceRial(BankAccount account, IReadOnlyList<SmsTransaction> history) =>
         history.Count > 0 ? history[0].BalanceRial

@@ -30,13 +30,22 @@ public static class Glass
         // Lists turn the shadow off: it is the costliest part of the material while scrolling.
         if (shadow)
             border.Shadow = new Shadow { Brush = Colors.Black, Offset = new Point(0, 10), Radius = 28, Opacity = 0.10f };
-        border.SetAppTheme<Brush>(VisualElement.BackgroundProperty,
-            Gradient(Tokens.Palette.GlassTop.Light, Tokens.Palette.GlassBottom.Light),
-            Gradient(Tokens.Palette.GlassTop.Dark, Tokens.Palette.GlassBottom.Dark));
+        SetSelected(border, false);
         border.SetAppTheme<Brush>(Border.StrokeProperty,
             Gradient(Tokens.Palette.RimBright.Light, Tokens.Palette.RimFaint.Light),
             Gradient(Tokens.Palette.RimBright.Dark, Tokens.Palette.RimFaint.Dark));
         return border;
+    }
+
+    /// <summary>Selected surfaces are solid firouzeh; content on them must use OnFirouzeh.</summary>
+    public static void SetSelected(Border surface, bool selected)
+    {
+        var fill = Tokens.Palette.Firouzeh;
+        surface.SetAppTheme<Brush>(VisualElement.BackgroundProperty,
+            selected ? new SolidColorBrush(fill.Light)
+                : Gradient(Tokens.Palette.GlassTop.Light, Tokens.Palette.GlassBottom.Light),
+            selected ? new SolidColorBrush(fill.Dark)
+                : Gradient(Tokens.Palette.GlassTop.Dark, Tokens.Palette.GlassBottom.Dark));
     }
 
     public static Label Text(string text, double size = Tokens.Text.Body, string font = Tokens.Text.Regular,

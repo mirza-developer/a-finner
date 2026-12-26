@@ -15,6 +15,8 @@ public static class Icons
     public const string Category = "M4 4 H10 V10 H4 Z M14 4 H20 V10 H14 Z M4 14 H10 V20 H4 Z M14 14 H20 V20 H14 Z";
     public const string Tag = "M3 12 V4 H11 L21 14 L13 21 Z M7 8 H8";
     public const string Note = "M5 6 H19 M5 12 H19 M5 18 H13";
+    public const string Edit = "M4 20 L5 16 L16 5 L19 8 L8 19 Z M14 7 L17 10";
+    public const string History = "M12 4 C7 4 4 8 4 12 C4 16 7 20 12 20 C17 20 20 16 20 12 C20 8 17 4 12 4 Z M12 8 V12 L15 14";
     public const string Close = "M6 6 L18 18 M18 6 L6 18";
 }
 

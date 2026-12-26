@@ -71,9 +71,13 @@ Never add letter spacing to Persian text. Line height 1.25.
 | Account | خانه، ابتدای فهرست، تنظیمات، خروج |
 | Account form | خانه، افزودن |
 | Payment selected | دسته‌بندی، برچسب، توضیحات، انصراف |
+| Account selected | ویرایش حساب، تاریخچه، انصراف |
 
 ### Selection and editing
-- Hold a row (long press) to select it: firouzeh outline, TalkBack announcement, and the bar switches to the selection items. The hint above the list makes the gesture discoverable.
+- Press and hold for 800 ms (`HoldableView`, `HoldRules`) selects a payment or an account; a tap or a scroll does nothing. The device gives a haptic tick and TalkBack announces it.
+- A selected card turns solid Firouzeh (`Glass.SetSelected`) and all its text becomes OnFirouzeh. An outline alone is not enough.
+- The navigation bar switches to the selection's items. Do not add instruction text to the screen; set a semantic hint for TalkBack.
+- List screens are compact: one-line header card, two-line rows (a third for notes), `UseCompactSpacing`.
 - One editor panel at a time sits above the bar (`NoteEditor`). Categories and label suggestions are `Glass.Chip`; a selected chip is filled and ticked.
 - Back closes the editor, then the selection, then the page.
 

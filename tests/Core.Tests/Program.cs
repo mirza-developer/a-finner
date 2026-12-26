@@ -1,4 +1,5 @@
 // Dependency-free test runner: dotnet run --project tests/Core.Tests
+using A_Finner.Core.Input;
 using A_Finner.Core.Messaging;
 using A_Finner.Core.Models;
 using A_Finner.Core.Navigation;
@@ -141,10 +142,39 @@ Check("home bar", NavSpec.For(AppScreen.Home).SequenceEqual(
     [NavAction.Home, NavAction.AddAccount, NavAction.Settings, NavAction.Lock]));
 Check("account bar can scroll to top", NavSpec.For(AppScreen.Account).Contains(NavAction.Top));
 Check("form bar saves", NavSpec.For(AppScreen.AccountForm).Contains(NavAction.Save));
-Check("every page can go home", Enum.GetValues<AppScreen>().Where(x => x != AppScreen.PaymentSelection)
+Check("every page can go home", Enum.GetValues<AppScreen>().Where(x => x is not (AppScreen.PaymentSelection or AppScreen.AccountSelection))
     .All(x => NavSpec.For(x).Contains(NavAction.Home)));
 Check("selection bar", NavSpec.For(AppScreen.PaymentSelection).SequenceEqual(
     [NavAction.Category, NavAction.Label, NavAction.Description, NavAction.Cancel]));
+
+Check("account selection bar", NavSpec.For(AppScreen.AccountSelection).SequenceEqual(
+    [NavAction.EditAccount, NavAction.History, NavAction.Cancel]));
+
+// ---- Press and hold ----
+Check("hold is clearly longer than a tap", HoldRules.DurationMs >= 700);
+Check("small finger jitter still holds", !HoldRules.Moved(3, 4, 8));
+Check("scrolling cancels the hold", HoldRules.Moved(0, 30, 8) && HoldRules.Moved(-9, 0, 8));
+
+// ---- Editing an account ----
+var all = bank.GetAccounts();
+var mellat = all.Single(a => a.Id == "m");
+var (renamed, noError) = AccountRules.Build("m", mellat.BankName, " خرج خانه ", "۲٬۰۰۰", mellat.AccountNumber, all);
+Check("edit keeps the id and takes every field", noError is null && renamed is { Id: "m", Title: "خرج خانه", InitialBalanceToman: 2000 });
+Check("renaming detaches nothing", Ledger.DetachedBy(renamed!, all, bank.GetTransactions()) == 0);
+var mellatCount = Ledger.History(mellat, all, bank.GetTransactions()).Count;
+Check("changing bank reports lost history", mellatCount > 0
+    && Ledger.DetachedBy(renamed! with { BankName = "تجارت" }, all, bank.GetTransactions()) == mellatCount);
+Check("changing number reports lost history",
+    Ledger.DetachedBy(renamed! with { AccountNumber = "5555555555" }, all, bank.GetTransactions()) == mellatCount);
+Check("another account's number is refused", AccountRules.Build("m2", Banks.Mellat, "x", "0", mellat.AccountNumber, all).Error is not null);
+Check("own number is accepted", AccountRules.Build("m", Banks.Mellat, "x", "0", mellat.AccountNumber, all).Error is null);
+Check("missing fields are refused", AccountRules.Build("z", null, "x", "0", "", all).Error is not null
+    && AccountRules.Build("z", Banks.Blu, " ", "0", "", all).Error is not null
+    && AccountRules.Build("z", Banks.Blu, "x", "-1", "", all).Error is not null);
+bank.SaveAccount(renamed!);
+Check("edited account is replaced, not duplicated",
+    bank.GetAccounts().Count == all.Count && bank.GetAccounts().Single(a => a.Id == "m").Title == "خرج خانه"
+    && Balance("m") == Ledger.BalanceRial(mellat, Ledger.History(mellat, all, bank.GetTransactions())));
 
 // ---- Categories ----
 Check("income categories in order", Categories.For(TransactionKind.Deposit).Select(Categories.Name).SequenceEqual(
