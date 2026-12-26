@@ -45,5 +45,10 @@ Android-only .NET MAUI app (net11.0-android, min API 30), Persian and RTL. UI is
 - There is one local user and no roles: the unlocked vault is the authorization. Every data read or write goes through `VaultService`, which throws when locked.
 - Secondary pages provide a back button and override `OnBackButtonPressed`.
 
+## Releases
+- `.github/workflows/android-release.yml` publishes on push to `dev`; build logic is in `scripts/publish-android.sh`.
+- Never commit keys or passwords, print them, or make the key available to other branches or pull requests. Keep actions pinned to commit hashes.
+- The application id and signing key must not change, or updates stop installing.
+
 ## Before finishing
 Build the app, run the tests, check light, dark, RTL, large font and fingerprint on a real device, and update the docs.

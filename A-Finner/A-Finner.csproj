@@ -14,6 +14,8 @@
     <ApplicationVersion>1</ApplicationVersion>
     <!-- Android 11+: strong-biometric Keystore keys behave consistently from here. -->
     <SupportedOSPlatformVersion>30.0</SupportedOSPlatformVersion>
+    <!-- CPU types in the universal package. .NET 11 has no 32-bit x86. -->
+    <RuntimeIdentifiers Condition="'$(Configuration)' == 'Release'">android-arm64;android-arm;android-x64</RuntimeIdentifiers>
   </PropertyGroup>
 
   <ItemGroup>

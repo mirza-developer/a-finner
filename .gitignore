@@ -361,3 +361,15 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Signing keys and packages never belong in git
+*.keystore
+*.jks
+*.p12
+keystore.base64.txt
+password.txt
+certificate.txt
+notes.md
+*.apk
+*.aab
+dist/
+out/

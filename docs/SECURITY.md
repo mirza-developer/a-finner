@@ -13,6 +13,11 @@
 ## Access control
 Single local user. Pages with personal data are not built while locked, and the vault refuses reads and writes without the key.
 
+## Release signing
+The key is created on the owner's computer and kept outside the repository. CI receives it through GitHub Actions
+secrets, writes it to a temporary file for the build and deletes it. Anyone who can change workflows on `dev` can reach
+those secrets, so limit write access. Releases of a public repository are downloadable by anyone.
+
 ## Protections
 Categories, labels and descriptions are encrypted like all other records and never logged.
 Decrypted transactions are cached in memory while unlocked and dropped on lock.

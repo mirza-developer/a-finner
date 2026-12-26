@@ -1,0 +1,91 @@
+name: Android release (dev)
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: dotnet run --project tests/Core.Tests
+
+  publish:
+    needs: test
+    # The signing key is only ever used for the dev branch.
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write # create the GitHub Release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: microsoft
+          java-version: "21"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Check signing secrets
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ]; then
+            echo "::error::Signing secrets are missing. Run scripts/create-signing-key first (see README)."
+            exit 1
+          fi
+
+      - name: Install MAUI Android and SDK components
+        run: |
+          dotnet workload install maui-android
+          dotnet build A-Finner/A-Finner.csproj -t:InstallAndroidDependencies -f net11.0-android \
+            -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME" -p:AcceptAndroidSDKLicenses=True
+
+      - name: Build and sign
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: afinner
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$ANDROID_KEYSTORE_PATH"' EXIT
+          printf '%s' "$KEYSTORE" | base64 -d > "$ANDROID_KEYSTORE_PATH"
+          bash scripts/publish-android.sh
+
+      - name: Publish to Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: dev-v1.0.${{ github.run_number }}
+        run: |
+          {
+            echo "Signed build of \`dev\` at $GITHUB_SHA."
+            echo
+            echo "- **universal.apk**: any supported phone"
+            echo "- **arm64-v8a.apk**: most current phones, including Galaxy S24 Ultra"
+            echo "- **armeabi-v7a.apk**: older 32-bit phones"
+            echo "- **x86_64.apk**: emulators and x86-64 devices"
+            echo "- **universal.aab**: for Google Play"
+            echo
+            echo "Signing certificate $(cat certificate.txt)"
+          } > notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --target "$GITHUB_SHA" --prerelease --title "A-Finner $TAG" --notes-file notes.md
+          fi

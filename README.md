@@ -39,17 +39,27 @@ Hold a payment in an account's history, then choose «دسته‌بندی», «�
 1. On the phone enable Developer options and USB debugging.
 2. `dotnet build A-Finner -t:Run -f net11.0-android`
 
-## Release APK
-```bash
-keytool -genkeypair -v -keystore afinner.keystore -alias afinner -keyalg RSA -keysize 4096 -validity 10000
-export AFINNER_PASS='your-keystore-password'
-dotnet publish A-Finner -f net11.0-android -c Release \
-  -p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$PWD/afinner.keystore \
-  -p:AndroidSigningKeyAlias=afinner \
-  -p:AndroidSigningKeyPass=env:AFINNER_PASS -p:AndroidSigningStorePass=env:AFINNER_PASS
-```
-Keep the keystore outside git and back it up: updates must be signed with the same key.
-Release builds block screenshots; Debug builds allow them.
+## Releases
+Every push to `dev` runs the tests, builds signed packages and publishes them under **Releases** as `dev-v1.0.<run>` (pre-release).
+
+| File | For |
+|---|---|
+| `universal.apk` | any supported phone |
+| `arm64-v8a.apk` | most current phones, including Galaxy S24 Ultra |
+| `armeabi-v7a.apk` | older 32-bit phones |
+| `x86_64.apk` | emulators and x86-64 devices |
+| `universal.aab` | Google Play |
+
+32-bit x86 is not offered because .NET 11 cannot build it.
+
+### One-time setup
+1. Create the signing key on your own computer: `scripts/create-signing-key.ps1` (Windows) or `scripts/create-signing-key.sh`.
+   It saves the key in `~/afinner-signing` and sets the `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets.
+2. Back up that folder. Never commit it. A lost key means installed apps cannot be updated.
+3. Create the branch: `git checkout -b dev && git push -u origin dev`.
+
+A phone that has a build signed with another key (such as one run from your computer) must uninstall it first,
+which **erases the app data**.
 
 ## Tests
 `dotnet run --project tests/Core.Tests` (needs only the SDK; covers encryption, login, lockout, SMS parsing of real bank formats, import and balances).
