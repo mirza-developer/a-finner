@@ -1,8 +1,8 @@
-name: Android release (dev)
+name: Android release
 
 on:
   push:
-    branches: [dev]
+    branches: [master]
   workflow_dispatch:
 
 permissions:
@@ -24,8 +24,8 @@ jobs:
 
   publish:
     needs: test
-    # The signing key is only ever used for the dev branch.
-    if: github.ref == 'refs/heads/dev'
+    # The signing key is only ever used for the master branch.
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
@@ -39,6 +39,16 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
+
+      - name: Read app version
+        id: app-version
+        run: |
+          version="$(dotnet msbuild A-Finner/A-Finner.csproj -getProperty:MainVersion)"
+          if [ -z "$version" ]; then
+            echo "::error::MainVersion is empty in A-Finner.csproj."
+            exit 1
+          fi
+          echo "value=$version" >> "$GITHUB_OUTPUT"
 
       - name: Check signing secrets
         env:
@@ -71,10 +81,10 @@ jobs:
       - name: Publish to Releases
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: dev-v1.0.${{ github.run_number }}
+          TAG: v${{ steps.app-version.outputs.value }}
         run: |
           {
-            echo "Signed build of \`dev\` at $GITHUB_SHA."
+            echo "Signed build of \`master\` at $GITHUB_SHA."
             echo
             echo "- **universal.apk**: any supported phone"
             echo "- **arm64-v8a.apk**: most current phones, including Galaxy S24 Ultra"

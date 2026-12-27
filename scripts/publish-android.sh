@@ -8,7 +8,8 @@ export ANDROID_KEYSTORE_PASSWORD
 cd "$(dirname "$0")/.."
 
 PROJECT=A-Finner/A-Finner.csproj
-VERSION="1.0.$VERSION_CODE"
+VERSION="$(dotnet msbuild "$PROJECT" -getProperty:MainVersion)"
+: "${VERSION:?MainVersion must be set in A-Finner.csproj}"
 DIST=dist
 APKSIGNER=$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name apksigner | sort -V | tail -1)
 [ -n "$APKSIGNER" ] || { echo "apksigner not found under $ANDROID_HOME/build-tools" >&2; exit 1; }
@@ -18,7 +19,7 @@ publish() { # output-dir, extra MSBuild arguments
   local out=$1; shift
   rm -rf A-Finner/bin A-Finner/obj "$out" # a previous CPU type must not leak into this package
   dotnet publish "$PROJECT" -f net11.0-android -c Release -o "$out" \
-    -p:ApplicationVersion="$VERSION_CODE" -p:ApplicationDisplayVersion="$VERSION" \
+    -p:ApplicationVersion="$VERSION_CODE" \
     -p:AndroidKeyStore=true \
     -p:AndroidSigningKeyStore="$ANDROID_KEYSTORE_PATH" \
     -p:AndroidSigningKeyAlias="$ANDROID_KEY_ALIAS" \

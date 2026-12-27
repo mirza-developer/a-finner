@@ -40,7 +40,7 @@ Hold a payment in an account's history, then choose «دسته‌بندی», «�
 2. `dotnet build A-Finner -t:Run -f net11.0-android`
 
 ## Releases
-Every push to `dev` runs the tests, builds signed packages and publishes them under **Releases** as `dev-v1.0.<run>` (pre-release).
+Every push to `master` runs the tests, builds signed packages and publishes them under **Releases** as `v<MainVersion>` (pre-release). Set the Android display version and release tag in `A-Finner/A-Finner.csproj` via `MainVersion`; the workflow uses its run number for Android's increasing version code.
 
 | File | For |
 |---|---|

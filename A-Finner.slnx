@@ -1,4 +1,9 @@
 <Solution>
-  <Project Path="A-Finner/A-Finner.csproj" />
+  <Folder Name="/Solution Items/">
+    <File Path=".github/workflows/android-release.yml" />
+  </Folder>
+  <Project Path="A-Finner/A-Finner.csproj">
+    <Deploy Solution="Debug|*" />
+  </Project>
   <Project Path="tests/Core.Tests/Core.Tests.csproj" />
 </Solution>
