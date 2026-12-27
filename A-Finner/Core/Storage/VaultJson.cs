@@ -22,4 +22,5 @@ public sealed record VaultHeader
 [JsonSerializable(typeof(BankAccount))]
 [JsonSerializable(typeof(SmsTransaction))]
 [JsonSerializable(typeof(TransactionNote))]
+[JsonSerializable(typeof(RemovedAccount))]
 internal partial class VaultJson : JsonSerializerContext;

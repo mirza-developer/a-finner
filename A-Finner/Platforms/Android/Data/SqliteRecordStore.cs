@@ -14,12 +14,16 @@ public sealed class SqliteRecordStore() : SQLiteOpenHelper(Android.App.Applicati
     // Add step-by-step migrations here when the version above is raised. Never drop user data.
     public override void OnUpgrade(SQLiteDatabase? db, int oldVersion, int newVersion) { }
 
-    public void Save(IReadOnlyList<StoredRecord> records)
+    public void Save(IReadOnlyList<StoredRecord> records) => Apply(records, []);
+
+    public void Apply(IReadOnlyList<StoredRecord> records, IReadOnlyList<RecordKey> delete)
     {
         var db = WritableDatabase!;
         db.BeginTransaction();
         try
         {
+            foreach (var k in delete)
+                db.Delete("records", "collection = ? AND id = ?", [k.Collection, k.Id]);
             foreach (var r in records)
             {
                 using var values = new ContentValues();

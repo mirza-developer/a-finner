@@ -13,9 +13,15 @@
 ## Access control
 Single local user. Pages with personal data are not built while locked, and the vault refuses reads and writes without the key.
 
+## Deleting an account
+The account, its transactions and notes are removed in one database transaction. A small encrypted record (bank, account number, transaction ids) stays so SMS import does not restore them. Deleted rows may remain, still encrypted, in free database space. The SMS messages on the phone are not touched.
+
+## AI chat
+No AI service is connected. Messages stay in memory, are not stored or sent, and no vault data is given to the assistant.
+
 ## Release signing
 The key is created on the owner's computer and kept outside the repository. CI receives it through GitHub Actions
-secrets, writes it to a temporary file for the build and deletes it. Anyone who can change workflows on `dev` can reach
+secrets, writes it to a temporary file for the build and deletes it. Anyone who can change workflows on `master` can reach
 those secrets, so limit write access. Releases of a public repository are downloadable by anyone.
 
 ## Protections
@@ -25,6 +31,7 @@ Persistent login lockout (30 s after 5 failures, doubling to 1 h), auto-lock, FL
 overlay/tapjacking defenses, backup and device transfer excluded, no network use.
 
 ## Limits
+- The theme choice is stored unencrypted in Preferences. It holds no personal data.
 - A rooted or compromised device can read memory while the app is unlocked. Passwords pass through immutable .NET strings.
 - Lockout uses the wall clock, so changing the device time can shorten a wait.
 - Record counts, collection names and timestamps are not encrypted.

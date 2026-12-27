@@ -3,11 +3,15 @@ namespace A_Finner.Core.Storage;
 /// <summary>One encrypted row. New features add new collections; the table never changes.</summary>
 public sealed record StoredRecord(string Collection, string Id, long UpdatedAt, byte[] Payload);
 
+public readonly record struct RecordKey(string Collection, string Id);
+
 public interface IRecordStore
 {
     /// <summary>Writes all records in one transaction.</summary>
     void Save(IReadOnlyList<StoredRecord> records);
     IReadOnlyList<StoredRecord> Load(string collection);
+    /// <summary>Saves and deletes in one transaction: both happen or neither.</summary>
+    void Apply(IReadOnlyList<StoredRecord> save, IReadOnlyList<RecordKey> delete);
     void Clear();
 }
 

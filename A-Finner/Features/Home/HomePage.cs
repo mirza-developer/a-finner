@@ -76,7 +76,7 @@ public sealed class HomePage : GlassPage, IRequiresUnlock
                 ? $"بانک {t.BankName}" : $"بانک {t.BankName}، حساب {t.AccountNumber}").Distinct();
             _content.Add(Glass.Text(
                 $"{PersianText.ToPersianDigits(unmatched.Count.ToString())} تراکنش به حسابی وصل نیست: " +
-                $"{string.Join("؛ ", sources)}. حساب را اضافه کنید، یا روی حساب نگه دارید و شماره حساب را ویرایش کنید.",
+                $"{string.Join("؛ ", sources)}. حساب را از تنظیمات اضافه کنید، یا روی حساب نگه دارید و شماره حساب را ویرایش کنید.",
                 Tokens.Text.Label, tone: Tokens.Palette.InkSoft));
         }
 

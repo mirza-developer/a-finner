@@ -14,6 +14,12 @@ public sealed record SmsTransaction(string Id, string BankName, string? AccountN
     long AmountRial, long BalanceRial, long OccurredAtUnix, long ReceivedAtUnix, string? Merchant = null,
     string? AccountId = null);
 
+/// <summary>
+/// Remembers a deleted account, so a later SMS import neither brings its history back
+/// nor gives its new messages to another account.
+/// </summary>
+public sealed record RemovedAccount(string Id, string BankName, string? AccountNumber, string[] TransactionIds);
+
 public static class Banks
 {
     public const string Mellat = "ملت", Blu = "بلوبانک";

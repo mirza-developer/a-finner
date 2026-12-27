@@ -18,7 +18,7 @@ public sealed class VaultService(IKeyFile keyFile, IDeviceSealer sealer, IRecord
     TimeProvider? clock = null, int iterations = PasswordKey.DefaultIterations)
 {
     private const string WrapContext = "a-finner/dek/v1";
-    private const string Profile = "profile", Accounts = "accounts", Transactions = "transactions", Notes = "notes";
+    private const string Profile = "profile", Accounts = "accounts", Transactions = "transactions", Notes = "notes", Removed = "removed";
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly Lock _gate = new();
     private byte[]? _key;
@@ -148,6 +148,32 @@ public sealed class VaultService(IKeyFile keyFile, IDeviceSealer sealer, IRecord
         lock (_gate) store.Save([Encrypt(Key, Accounts, account.Id, account, VaultJson.Default.BankAccount)]);
     }
 
+    /// <summary>
+    /// Deletes an account with its history and notes. This cannot be undone.
+    /// </summary>
+    /// <returns>False when there is no such account.</returns>
+    public bool DeleteAccount(string accountId)
+    {
+        lock (_gate)
+        {
+            var key = Key;
+            var accounts = GetAccounts();
+            var account = accounts.FirstOrDefault(a => a.Id == accountId);
+            if (account is null) return false;
+
+            var ids = Ledger.History(account, accounts, GetTransactions()).Select(t => t.Id).ToArray();
+            var removed = new RemovedAccount(account.Id, account.BankName, account.AccountNumber, ids);
+            var delete = new List<RecordKey> { new(Accounts, account.Id) };
+            delete.AddRange(ids.Select(id => new RecordKey(Transactions, id)));
+            delete.AddRange(ids.Select(id => new RecordKey(Notes, id)));
+            store.Apply([Encrypt(key, Removed, account.Id, removed, VaultJson.Default.RemovedAccount)], delete);
+
+            var gone = ids.ToHashSet();
+            _transactions!.RemoveAll(t => gone.Contains(t.Id));
+            return true;
+        }
+    }
+
     /// <summary>Stores only unseen transactions and returns how many were new.</summary>
     public int AddTransactions(IReadOnlyList<SmsTransaction> incoming)
     {
@@ -156,9 +182,16 @@ public sealed class VaultService(IKeyFile keyFile, IDeviceSealer sealer, IRecord
             var key = Key;
             var accounts = GetAccounts().ToList();
             var known = GetTransactions().Select(t => t.Id).ToHashSet();
+            var removed = store.Load(Removed)
+                .Select(r => Decrypt(key, r, VaultJson.Default.RemovedAccount)).ToList();
+            known.UnionWith(removed.SelectMany(r => r.TransactionIds));
+            // A deleted number stays ignored until an account with that number is added again.
+            bool OfRemoved(SmsTransaction t) => t.AccountNumber is not null
+                && removed.Any(r => r.BankName == t.BankName && r.AccountNumber == t.AccountNumber)
+                && !accounts.Any(a => a.BankName == t.BankName && a.AccountNumber == t.AccountNumber);
             var added = new List<SmsTransaction>();
             var records = new List<StoredRecord>();
-            foreach (var t in incoming.Where(t => known.Add(t.Id)))
+            foreach (var t in incoming.Where(t => !OfRemoved(t) && known.Add(t.Id)))
             {
                 var account = Ledger.AccountFor(t, accounts);
                 // First numbered message of a bank with a single account: remember the number.

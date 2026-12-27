@@ -27,6 +27,12 @@ public static class Tokens
         public static readonly Tone RimFaint = Tone.Of("#330B7F87", "#12FFFFFF");
     }
 
+    /// <summary>Depth of the glass and light behind it. Dark glass needs a deeper shadow and dimmer orbs.</summary>
+    public static class Material
+    {
+        public const float ShadowLight = 0.10f, ShadowDark = 0.40f, OrbLight = 0.38f, OrbDark = 0.24f;
+    }
+
     public static class Space
     {
         public const double Xs = 4, S = 8, M = 12, L = 16, Xl = 24, Xxl = 32;

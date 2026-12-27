@@ -7,8 +7,11 @@ Android-only personal finance app in Persian (RTL), built with .NET MAUI (.NET 1
 - Password or fingerprint login, home overview, lock button, auto-lock after 30 s in the background.
 - Bank SMS tracking (Blu, Mellat): current balance and transaction history per account. See below.
 - Hold an account on the main page to edit all of its data.
+- «مدیریت حساب‌ها»: hold an account to update it, or delete it with its history after a confirmation. New accounts are added from Settings.
+- Dark mode switch in Settings; until you use it the app follows the phone.
+- «AI» chat screen. This is a preview of the interface: every message gets the same sample reply.
 - Hold a payment to give it a category, a label (with suggestions) and a description.
-- Glass navigation bar, settings screen (fingerprint, SMS access), history that loads 30 rows at a time.
+- Glass navigation bar, settings screen (new account, dark mode, fingerprint, SMS access), history that loads 30 rows at a time.
 - Adaptive app icon with a themed (monochrome) variant.
 - Encrypted on-device storage. No network permission in Release builds, no cloud backup.
 - "Firouzeh Glass" design system ([DESIGN.md](DESIGN.md)).
@@ -40,7 +43,7 @@ Hold a payment in an account's history, then choose «دسته‌بندی», «�
 2. `dotnet build A-Finner -t:Run -f net11.0-android`
 
 ## Releases
-Every push to `dev` runs the tests, builds signed packages and publishes them under **Releases** as `dev-v1.0.<run>` (pre-release).
+Every push to `master` runs the tests, builds signed packages and publishes them under **Releases** as `v<MainVersion>` (pre-release). Set the Android display version and release tag in `A-Finner/A-Finner.csproj` via `MainVersion`; the workflow uses its run number for Android's increasing version code.
 
 | File | For |
 |---|---|
@@ -56,7 +59,7 @@ Every push to `dev` runs the tests, builds signed packages and publishes them un
 1. Create the signing key on your own computer: `scripts/create-signing-key.ps1` (Windows) or `scripts/create-signing-key.sh`.
    It saves the key in `~/afinner-signing` and sets the `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets.
 2. Back up that folder. Never commit it. A lost key means installed apps cannot be updated.
-3. Create the branch: `git checkout -b dev && git push -u origin dev`.
+3. Push to `master` to publish.
 
 A phone that has a build signed with another key (such as one run from your computer) must uninstall it first,
 which **erases the app data**.

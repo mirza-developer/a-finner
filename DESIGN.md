@@ -32,6 +32,23 @@ A real blur (Android 12+ `RenderEffect` in a custom handler) may be added inside
 
 To make glass more solid (accessibility), raise the alpha of GlassTop and GlassBottom.
 
+### Dark mode
+Dark mode is the same Liquid Glass on a night canvas, not an inverted light theme.
+
+| Property | Light | Dark | Why |
+|---|---|---|---|
+| Canvas | pale aqua | deep blue-black `#07131C` | glass needs a calm, non-black ground |
+| Material fill | 80% to 55% white | 18% to 8% white | thin smoked glass; content stays the brightest thing |
+| Rim light | white to firouzeh | 40% to 7% white | the lit top edge defines the shape |
+| Shadow opacity | 0.10 | 0.40 | depth is harder to see on dark |
+| Orb strength | 0.38 | 0.24 | color through the glass without glare |
+| Accents | deep | lifted (see the table above) | keep 4.5:1 contrast |
+
+- Values live in `Tokens.Palette` and `Tokens.Material`. Every color is a `Tone` pair applied with `SetAppTheme`, so screens change at once without reloading.
+- The app follows the phone until the person uses «حالت تاریک» in Settings. «هماهنگ با گوشی» returns to following the phone.
+- `ThemeSwitcher` also sets Android's night mode and system bar icons, so dialogs, pickers and the keyboard match.
+- A new color or material value must be defined for both themes.
+
 ## 4. Typography: Vazirmatn (OFL, see `docs/licenses`)
 | Role | Size | Weight |
 |---|---|---|
@@ -61,17 +78,21 @@ Never add letter spacing to Persian text. Line height 1.25.
 
 ### Navigation bar
 - Items per screen are declared in `Core/Navigation/NavSpec.cs`, wired in `Features/AppNav.cs`, and listed right to left.
-- At most four items, each with icon and label. Home leads; «خروج» is last.
+- At most five items, each with icon and label. A label may wrap to two lines. Home leads; «خروج» is last.
+- A destructive item (`NavItem.Destructive`) is drawn in Anar and always asks for confirmation.
 - Signed-in screens use it; login and onboarding do not.
 
 | Screen | Items |
 |---|---|
-| Home | خانه، حساب جدید، تنظیمات، خروج |
+| Home | خانه، مدیریت حساب‌ها، AI، تنظیمات، خروج |
+| Manage accounts | خانه، مدیریت حساب‌ها، تنظیمات، خروج |
+| AI chat | خانه، AI، تنظیمات، خروج |
 | Settings | خانه، تنظیمات، خروج |
 | Account | خانه، ابتدای فهرست، تنظیمات، خروج |
 | Account form | خانه، افزودن |
 | Payment selected | دسته‌بندی، برچسب، توضیحات، انصراف |
-| Account selected | ویرایش حساب، تاریخچه، انصراف |
+| Account selected (Home) | ویرایش حساب، تاریخچه، انصراف |
+| Account selected (Manage) | حذف، بروزرسانی، انصراف |
 
 ### Selection and editing
 - Press and hold for 800 ms (`HoldableView`, `HoldRules`) selects a payment or an account; a tap or a scroll does nothing. The device gives a haptic tick and TalkBack announces it.
@@ -80,6 +101,11 @@ Never add letter spacing to Persian text. Line height 1.25.
 - List screens are compact: one-line header card, two-line rows (a third for notes), `UseCompactSpacing`.
 - One editor panel at a time sits above the bar (`NoteEditor`). Categories and label suggestions are `Glass.Chip`; a selected chip is filled and ticked.
 - Back closes the editor, then the selection, then the page.
+
+### AI chat
+- The person's bubbles are solid Firouzeh at the start (right); the assistant's are glass at the end (left). Each is inset 32 on the far side and names its speaker to TalkBack.
+- The composer (glass input and primary «ارسال») docks above the navigation bar. An empty chat offers three starter questions that fill the input.
+- While the service is not ready, the subtitle says the replies are samples.
 
 ### Header and lists
 - Home shows only the app mark (`SetHeaderLogo`, 72). Other screens show a title and subtitle.

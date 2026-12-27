@@ -2,6 +2,7 @@ using A_Finner.Core.Navigation;
 using A_Finner.Core.Storage;
 using A_Finner.DesignSystem;
 using A_Finner.Features.Accounts;
+using A_Finner.Features.Assistant;
 using A_Finner.Features.Home;
 using A_Finner.Features.Login;
 using A_Finner.Features.Settings;
@@ -35,13 +36,27 @@ internal static class AppNav
             _ => new NavItem("انصراف", Icons.Close, cancel),
         }).ToList());
 
+    /// <summary>Bar shown on the manage page while an account is selected.</summary>
+    public static GlassNavBar ForManagement(Action delete, Action update, Action cancel) =>
+        new(NavSpec.For(AppScreen.ManageSelection).Select(action => action switch
+        {
+            NavAction.Delete => new NavItem("حذف", Icons.Delete, delete, Destructive: true),
+            NavAction.Update => new NavItem("بروزرسانی", Icons.Edit, update),
+            _ => new NavItem("انصراف", Icons.Close, cancel),
+        }).ToList());
+
     public static GlassNavBar For(AppScreen screen, Navigator navigator, VaultService vault,
         Action? top = null, Action? save = null, string saveLabel = "افزودن") =>
         new(NavSpec.For(screen).Select(action => action switch
         {
             NavAction.Home => new NavItem("خانه", Icons.Home,
                 () => { if (screen != AppScreen.Home) navigator.Go<HomePage>(); }, screen == AppScreen.Home),
-            NavAction.AddAccount => new NavItem("حساب جدید", Icons.Add, () => navigator.Go<AccountFormPage>()),
+            NavAction.ManageAccounts => new NavItem("مدیریت حساب‌ها", Icons.Accounts,
+                () => { if (screen != AppScreen.ManageAccounts) navigator.Go<ManageAccountsPage>(); },
+                screen == AppScreen.ManageAccounts),
+            NavAction.Assistant => new NavItem("AI", Icons.Sparkle,
+                () => { if (screen != AppScreen.Assistant) navigator.Go<AiChatPage>(); },
+                screen == AppScreen.Assistant),
             NavAction.Settings => new NavItem("تنظیمات", Icons.Settings,
                 () => { if (screen != AppScreen.Settings) navigator.Go<SettingsPage>(); }, screen == AppScreen.Settings),
             NavAction.Lock => new NavItem("خروج", Icons.Lock, () =>

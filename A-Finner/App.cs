@@ -1,4 +1,6 @@
 using A_Finner.Core.Storage;
+using A_Finner.DesignSystem;
+using A_Finner.Droid;
 using A_Finner.Features.Login;
 
 namespace A_Finner;
@@ -19,7 +21,11 @@ public sealed partial class App : Application
 
     protected override Window CreateWindow(IActivationState? activationState)
     {
+        ThemeSwitcher.Apply();
         var window = new Window(_navigator.StartPage());
+        // The activity exists from here on, so its system bars can follow the theme.
+        window.Activated += (_, _) => ThemeSwitcher.Apply();
+        RequestedThemeChanged += (_, _) => NativeTheme.SetSystemBars(ThemeSwitcher.IsDark);
         window.Stopped += (_, _) => _stoppedAt = Android.OS.SystemClock.ElapsedRealtime();
         window.Resumed += (_, _) =>
         {

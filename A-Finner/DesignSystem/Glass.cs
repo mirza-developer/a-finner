@@ -16,6 +16,9 @@ public static class Glass
     private static LinearGradientBrush Gradient(Color from, Color to) =>
         new([new GradientStop(from, 0), new GradientStop(to, 1)], new Point(0, 0), new Point(0, 1));
 
+    private static Shadow Depth(float opacity) =>
+        new() { Brush = Colors.Black, Offset = new Point(0, 10), Radius = 28, Opacity = opacity };
+
     /// <summary>The glass material: translucent fill, rim light and soft depth.</summary>
     public static Border Surface(View content, int radius = Tokens.Radius.Card, double padding = Tokens.Space.Xl,
         bool shadow = true)
@@ -29,7 +32,8 @@ public static class Glass
         };
         // Lists turn the shadow off: it is the costliest part of the material while scrolling.
         if (shadow)
-            border.Shadow = new Shadow { Brush = Colors.Black, Offset = new Point(0, 10), Radius = 28, Opacity = 0.10f };
+            border.SetAppTheme<Shadow>(VisualElement.ShadowProperty,
+                Depth(Tokens.Material.ShadowLight), Depth(Tokens.Material.ShadowDark));
         SetSelected(border, false);
         border.SetAppTheme<Brush>(Border.StrokeProperty,
             Gradient(Tokens.Palette.RimBright.Light, Tokens.Palette.RimFaint.Light),

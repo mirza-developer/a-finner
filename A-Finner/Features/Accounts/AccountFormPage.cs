@@ -17,10 +17,13 @@ public sealed class AccountFormPage : GlassPage, IRequiresUnlock
     private readonly Entry _amount = Glass.Input("مثلاً ۵٬۰۰۰٬۰۰۰", Keyboard.Numeric, maxLength: 22);
     private readonly Entry _number = Glass.Input("اختیاری", Keyboard.Numeric, maxLength: 32);
     private string? _editingId;
+    // Where saving or going back leads.
+    private Action _done;
 
     public AccountFormPage(VaultService vault, Navigator navigator)
     {
         (_vault, _navigator) = (vault, navigator);
+        _done = () => _navigator.Go<HomePage>();
         _bank.Tint(Picker.TextColorProperty, Tokens.Palette.Ink).Tint(Picker.TitleColorProperty, Tokens.Palette.InkSoft);
         SetHeader("حساب جدید", "پیامک‌های این بانک به این حساب وصل می‌شوند.");
         Body.Add(Glass.Field("نام بانک", _bank));
@@ -29,6 +32,9 @@ public sealed class AccountFormPage : GlassPage, IRequiresUnlock
         Body.Add(Glass.Field("شماره حساب", _number));
         SetNavigation(AppNav.For(AppScreen.AccountForm, navigator, vault, save: Save));
     }
+
+    /// <summary>Returns to <typeparamref name="T"/>, the page the form was opened from.</summary>
+    public void ReturnTo<T>() where T : Page => _done = () => _navigator.Go<T>();
 
     public void Edit(string accountId)
     {
@@ -63,12 +69,12 @@ public sealed class AccountFormPage : GlassPage, IRequiresUnlock
         }
         if (!_vault.IsUnlocked) return;
         _vault.SaveAccount(account);
-        _navigator.Go<HomePage>();
+        _done();
     });
 
     protected override bool OnBackButtonPressed()
     {
-        _navigator.Go<HomePage>();
+        _done();
         return true;
     }
 }

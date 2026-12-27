@@ -1,4 +1,6 @@
 // Dependency-free test runner: dotnet run --project tests/Core.Tests
+using A_Finner.Core.Appearance;
+using A_Finner.Core.Assistant;
 using A_Finner.Core.Input;
 using A_Finner.Core.Messaging;
 using A_Finner.Core.Models;
@@ -139,10 +141,10 @@ Check("empty feed", !new Feed<int>([]).HasMore);
 
 // ---- Navigation bar items per screen ----
 Check("home bar", NavSpec.For(AppScreen.Home).SequenceEqual(
-    [NavAction.Home, NavAction.AddAccount, NavAction.Settings, NavAction.Lock]));
+    [NavAction.Home, NavAction.ManageAccounts, NavAction.Assistant, NavAction.Settings, NavAction.Lock]));
 Check("account bar can scroll to top", NavSpec.For(AppScreen.Account).Contains(NavAction.Top));
 Check("form bar saves", NavSpec.For(AppScreen.AccountForm).Contains(NavAction.Save));
-Check("every page can go home", Enum.GetValues<AppScreen>().Where(x => x is not (AppScreen.PaymentSelection or AppScreen.AccountSelection))
+Check("every page can go home", Enum.GetValues<AppScreen>().Where(x => x is not (AppScreen.PaymentSelection or AppScreen.AccountSelection or AppScreen.ManageSelection))
     .All(x => NavSpec.For(x).Contains(NavAction.Home)));
 Check("selection bar", NavSpec.For(AppScreen.PaymentSelection).SequenceEqual(
     [NavAction.Category, NavAction.Label, NavAction.Description, NavAction.Cancel]));
@@ -222,6 +224,66 @@ try { await sync.RunAsync(); } catch (InvalidOperationException) { refused = tru
 Check("locked vault refuses SMS import", refused);
 bank.Reset();
 
+// ---- New navigation bars ----
+Check("manage selection bar", NavSpec.For(AppScreen.ManageSelection).SequenceEqual(
+    [NavAction.Delete, NavAction.Update, NavAction.Cancel]));
+Check("add account left the home bar", !NavSpec.For(AppScreen.Home).Contains(NavAction.AddAccount));
+Check("no bar holds more than five items", Enum.GetValues<AppScreen>().All(x => NavSpec.For(x).Count <= 5));
+Check("assistant and manage pages can lock", new[] { AppScreen.Assistant, AppScreen.ManageAccounts }
+    .All(x => NavSpec.For(x).Contains(NavAction.Lock)));
+
+// ---- Deleting an account ----
+var del = New();
+del.Create("ali", "secret123", new UserProfile("علی", 30),
+    [new BankAccount("m", Banks.Mellat, "ملت", 100, "1234567890"), new BankAccount("o", Banks.Mellat, "دوم", 50),
+     new BankAccount("b", Banks.Blu, "بلو", 200)]);
+var delSync = new SmsSync(source, del, new TestClock());
+await delSync.RunAsync();
+var goner = del.GetTransactions().First(t => t.BankName == Banks.Mellat);
+var stays = del.GetTransactions().First(t => t.BankName == Banks.Blu);
+del.SaveNote(new TransactionNote(goner.Id, Label: "الف"));
+del.SaveNote(new TransactionNote(stays.Id, Label: "ب"));
+Check("unknown account is not deleted", !del.DeleteAccount("zzz") && del.GetAccounts().Count == 3);
+Check("account is deleted", del.DeleteAccount("m") && del.GetAccounts().Select(a => a.Id).SequenceEqual(["o", "b"]));
+Check("its history is deleted, others stay", del.GetTransactions().Count == 3
+    && del.GetTransactions().All(t => t.BankName == Banks.Blu));
+Check("its notes are deleted, others stay", del.GetNotes().Keys.SequenceEqual([stays.Id]));
+Check("rows left storage", store.Rows.Count(r => r.Collection == "transactions") == 3
+    && !store.Rows.Any(r => r.Collection == "accounts" && r.Id == "m"));
+Check("re-import does not bring history back", await delSync.RunAsync() == 0 && del.GetTransactions().Count == 3);
+SmsTransaction Later(string day) =>
+    BankSmsParser.Parse(Sms(MellatFrom, $"حساب1234567890\nواریز10\nمانده30\n05/10/{day}-10:00"))!;
+Check("new messages of a deleted number are not given to another account",
+    del.AddTransactions([Later("04")]) == 0 && del.GetAccounts().Single(a => a.Id == "o").AccountNumber is null);
+del.SaveAccount(new BankAccount("m3", Banks.Mellat, "ملت", 0, "1234567890"));
+Check("adding the number again accepts new messages", del.AddTransactions([Later("05")]) == 1);
+del.Lock();
+Check("deletion survives lock and login", del.Login("ali", "secret123").Status == LoginStatus.Success
+    && del.GetAccounts().Count == 3 && del.GetTransactions().Count == 4);
+del.Lock();
+var deleteRefused = false;
+try { del.DeleteAccount("b"); } catch (InvalidOperationException) { deleteRefused = true; }
+Check("locked vault refuses delete", deleteRefused && store.Rows.Count(r => r.Collection == "accounts") == 3);
+del.Login("ali", "secret123");
+Check("every account can be deleted", del.GetAccounts().ToList().All(a => del.DeleteAccount(a.Id))
+    && del.GetAccounts().Count == 0 && del.GetTransactions().Count == 0 && del.GetNotes().Count == 0);
+del.Reset();
+
+// ---- Theme choice ----
+Check("no saved theme follows the phone", ThemeChoice.Parse(null) == ThemeMode.System
+    && ThemeChoice.Parse("junk") == ThemeMode.System);
+Check("saved theme is read back", Enum.GetValues<ThemeMode>().All(m => ThemeChoice.Parse(m.ToString()) == m));
+Check("switch position", ThemeChoice.IsDark(ThemeMode.Dark, false) && !ThemeChoice.IsDark(ThemeMode.Light, true)
+    && ThemeChoice.IsDark(ThemeMode.System, true) && !ThemeChoice.IsDark(ThemeMode.System, false));
+
+// ---- AI chat (placeholder) ----
+var chat = new ChatSession(new PlaceholderAssistant());
+Check("blank message is not sent", !await chat.SendAsync("  ") && !await chat.SendAsync(null) && chat.Messages.Count == 0);
+Check("message gets the default reply", await chat.SendAsync("  سلام ") && chat.Messages.SequenceEqual(
+    [new ChatMessage("سلام", true), new ChatMessage(PlaceholderAssistant.Reply, false)]));
+await chat.SendAsync(new string('x', 2000));
+Check("long message is cut", chat.Messages[2].Text.Length == ChatSession.MaxLength);
+
 return failed;
 
 sealed class FakeSms(IReadOnlyList<SmsMessage> messages) : ISmsSource
@@ -252,6 +314,11 @@ sealed class MemoryStore : IRecordStore
     {
         Loads.Add(collection);
         return Rows.Where(r => r.Collection == collection).ToList();
+    }
+    public void Apply(IReadOnlyList<StoredRecord> save, IReadOnlyList<RecordKey> delete)
+    {
+        Rows.RemoveAll(r => delete.Contains(new RecordKey(r.Collection, r.Id)));
+        Save(save);
     }
     public void Clear() => Rows.Clear();
 }

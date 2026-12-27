@@ -10,7 +10,8 @@
     <Nullable>enable</Nullable>
     <ApplicationTitle>A-Finner</ApplicationTitle>
     <ApplicationId>com.mirzadeveloper.afinner</ApplicationId>
-    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+	<MainVersion>1.1.0</MainVersion>
+    <ApplicationDisplayVersion>$(MainVersion)</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
     <!-- Android 11+: strong-biometric Keystore keys behave consistently from here. -->
     <SupportedOSPlatformVersion>30.0</SupportedOSPlatformVersion>

@@ -7,7 +7,6 @@ namespace A_Finner.DesignSystem;
 public static class Icons
 {
     public const string Home = "M3 11 L12 3 L21 11 M5 10 V20 H19 V10";
-    public const string Add = "M12 5 V19 M5 12 H19";
     public const string Settings = "M4 7 H14 M18 7 H20 M16 5 V9 M4 17 H6 M10 17 H20 M8 15 V19";
     public const string Lock = "M6 11 H18 V20 H6 Z M8 11 V8 C8 3 16 3 16 8 V11";
     public const string Top = "M12 19 V5 M6 11 L12 5 L18 11";
@@ -18,9 +17,13 @@ public static class Icons
     public const string Edit = "M4 20 L5 16 L16 5 L19 8 L8 19 Z M14 7 L17 10";
     public const string History = "M12 4 C7 4 4 8 4 12 C4 16 7 20 12 20 C17 20 20 16 20 12 C20 8 17 4 12 4 Z M12 8 V12 L15 14";
     public const string Close = "M6 6 L18 18 M18 6 L6 18";
+    public const string Accounts = "M3 6 H21 V18 H3 Z M3 10 H21 M6 15 H11";
+    public const string Sparkle = "M12 3 L14 10 L21 12 L14 14 L12 21 L10 14 L3 12 L10 10 Z";
+    public const string Delete = "M4 7 H20 M9 7 V4 H15 V7 M6 7 L7 20 H17 L18 7 M10 11 V16 M14 11 V16";
+    public const string Send = "M20 12 L4 4 L7 12 L4 20 Z M7 12 H20";
 }
 
-public sealed record NavItem(string Label, string Icon, Action OnTap, bool Selected = false);
+public sealed record NavItem(string Label, string Icon, Action OnTap, bool Selected = false, bool Destructive = false);
 
 /// <summary>Floating glass capsule with equal-width items. Each screen passes its own items.</summary>
 public sealed class GlassNavBar
@@ -29,7 +32,7 @@ public sealed class GlassNavBar
 
     public GlassNavBar(IReadOnlyList<NavItem> items)
     {
-        var row = new Grid { ColumnSpacing = Tokens.Space.Xs, HeightRequest = Tokens.Size.NavBar };
+        var row = new Grid { ColumnSpacing = Tokens.Space.Xs, MinimumHeightRequest = Tokens.Size.NavBar };
         for (var i = 0; i < items.Count; i++)
         {
             row.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
@@ -40,7 +43,8 @@ public sealed class GlassNavBar
 
     private static View Item(NavItem item)
     {
-        var tone = item.Selected ? Tokens.Palette.Firouzeh : Tokens.Palette.InkSoft;
+        var tone = item.Destructive ? Tokens.Palette.Anar
+            : item.Selected ? Tokens.Palette.Firouzeh : Tokens.Palette.InkSoft;
         var icon = new IconShape
         {
             Data = (Geometry)new PathGeometryConverter().ConvertFromInvariantString(item.Icon)!,
@@ -52,7 +56,8 @@ public sealed class GlassNavBar
             new SolidColorBrush(tone.Light), new SolidColorBrush(tone.Dark));
         var label = Glass.Text(item.Label, Tokens.Text.Caption, Tokens.Text.Medium, tone);
         label.HorizontalTextAlignment = TextAlignment.Center;
-        label.MaxLines = 1;
+        label.MaxLines = 2; // five items leave room for one word per line
+        label.LineBreakMode = LineBreakMode.WordWrap;
 
         var cell = new Grid();
         if (item.Selected)

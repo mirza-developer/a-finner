@@ -1,9 +1,11 @@
+using A_Finner.Core.Assistant;
 using A_Finner.Core.Messaging;
 using A_Finner.Core.Security;
 using A_Finner.Core.Storage;
 using A_Finner.DesignSystem;
 using A_Finner.Droid;
 using A_Finner.Features.Accounts;
+using A_Finner.Features.Assistant;
 using A_Finner.Features.Home;
 using A_Finner.Features.Login;
 using A_Finner.Features.Onboarding;
@@ -49,7 +51,10 @@ namespace A_Finner
                 p.GetRequiredService<IDeviceSealer>(), p.GetRequiredService<IRecordStore>()));
             services.AddSingleton<ISmsInbox, InboxSmsSource>();
             services.AddSingleton(p => new SmsSync(p.GetRequiredService<ISmsInbox>(), p.GetRequiredService<VaultService>()));
+            services.AddSingleton<IAssistant, PlaceholderAssistant>();
             services.AddSingleton<Navigator>();
+            services.AddTransient<ManageAccountsPage>();
+            services.AddTransient<AiChatPage>();
             services.AddTransient<AccountPage>();
             services.AddTransient<SettingsPage>();
             services.AddTransient<AccountFormPage>();

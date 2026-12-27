@@ -14,7 +14,8 @@ Android-only .NET MAUI app (net11.0-android, min API 30), Persian and RTL. UI is
 - UI strings are Persian. Code and comments are English.
 - No raw colors, sizes or unstyled controls in Features; use `Tokens` and `Glass`.
 - Money is `long` toman. Parse input with `PersianText`.
-- All personal data goes through `VaultService`. Never use Preferences or plain files for it.
+- All personal data goes through `VaultService`. Never use Preferences or plain files for it. The only Preferences value is the theme choice, which the login screen needs while the vault is locked.
+- Colors and material values exist for light and dark (`Tokens`); see "Dark mode" in `DESIGN.md`.
 - Never log personal data, passwords, keys or SMS content.
 - New permissions or NuGet packages need a stated reason in the change.
 - A new record type: add the model, a `[JsonSerializable]` line in `VaultJson`, and vault methods using a new collection name. Changes to existing models must stay readable by old data.
@@ -38,15 +39,25 @@ Android-only .NET MAUI app (net11.0-android, min API 30), Persian and RTL. UI is
 
 ## Screens and access
 - Every signed-in page sets a navigation bar: add the screen to `NavSpec`, wire actions in `AppNav`, test the items.
-- Settings belong in `Features/Settings`, not on Home.
+- Settings belong in `Features/Settings`, not on Home. «حساب جدید» is there too.
+- `AccountFormPage.ReturnTo<T>()` sets where save and back lead.
 - Lists that can grow use `CollectionView` + `Feed<T>`, with a recyclable row like `TransactionView`.
 - `VaultService` caches decrypted transactions per session; any new write or lock path must keep that cache correct.
 - A page showing personal data implements `IRequiresUnlock`; open pages only through `Navigator.Go<T>`.
 - There is one local user and no roles: the unlocked vault is the authorization. Every data read or write goes through `VaultService`, which throws when locked.
 - Secondary pages provide a back button and override `OnBackButtonPressed`.
 
+## Deleting accounts
+- Only through `VaultService.DeleteAccount`, after a confirmation dialog. It removes the account, its transactions and their notes in one `IRecordStore.Apply` transaction.
+- It also writes a `RemovedAccount` record, so SMS import does not restore the history or give new messages of that account number to another account. Keep this check in `AddTransactions`.
+
+## AI chat
+- `Core/Assistant`: `IAssistant` gets only the text the person typed. `PlaceholderAssistant` returns a fixed reply.
+- Chat is kept in memory and is not stored.
+- A real service is a security change: it needs the network permission (absent in Release today), the person's consent, and an update to `docs/SECURITY.md`. Never send vault or SMS data without that.
+
 ## Releases
-- `.github/workflows/android-release.yml` publishes on push to `dev`; build logic is in `scripts/publish-android.sh`.
+- `.github/workflows/android-release.yml` publishes on push to `master`; build logic is in `scripts/publish-android.sh`.
 - Never commit keys or passwords, print them, or make the key available to other branches or pull requests. Keep actions pinned to commit hashes.
 - The application id and signing key must not change, or updates stop installing.
 

@@ -57,15 +57,21 @@ public abstract class GlassPage : ContentPage
         };
     }
 
-    private static View Orb(Tone tone, double size, LayoutOptions x, LayoutOptions y, double dx, double dy) =>
-        new BoxView
+    private static View Orb(Tone tone, double size, LayoutOptions x, LayoutOptions y, double dx, double dy)
+    {
+        var orb = new BoxView
         {
             WidthRequest = size, HeightRequest = size, HorizontalOptions = x, VerticalOptions = y,
             TranslationX = dx, TranslationY = dy, InputTransparent = true, Color = Colors.Transparent,
-            Background = new RadialGradientBrush(
-                [new GradientStop(tone.Light.WithAlpha(0.38f), 0), new GradientStop(tone.Light.WithAlpha(0), 1)],
-                new Point(0.5, 0.5), 0.5),
         };
+        orb.SetAppTheme<Brush>(VisualElement.BackgroundProperty,
+            Glow(tone.Light, Tokens.Material.OrbLight), Glow(tone.Dark, Tokens.Material.OrbDark));
+        return orb;
+    }
+
+    private static RadialGradientBrush Glow(Color color, float alpha) => new(
+        [new GradientStop(color.WithAlpha(alpha), 0), new GradientStop(color.WithAlpha(0), 1)],
+        new Point(0.5, 0.5), 0.5);
 
     protected void SetHeader(string title, string subtitle)
     {
