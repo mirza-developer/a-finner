@@ -39,7 +39,9 @@ Android-only .NET MAUI app (net11.0-android, min API 30), Persian and RTL. UI is
 
 ## Screens and access
 - Every signed-in page sets a navigation bar: add the screen to `NavSpec`, wire actions in `AppNav`, test the items.
-- Settings belong in `Features/Settings`, not on Home. «حساب جدید» is there too.
+- Settings belong in `Features/Settings`, not on Home. Account management is reached only from Settings; do not add it to the Home bar.
+- Shamsi dates come from `Core/Calendar` (`PersianDates`, Tehran days); date choice uses `DesignSystem/PersianDatePicker`.
+- There are no database migrations to write for UI-only changes: storage is one encrypted record table (`SqliteRecordStore`).
 - `AccountFormPage.ReturnTo<T>()` sets where save and back lead.
 - Lists that can grow use `CollectionView` + `Feed<T>`, with a recyclable row like `TransactionView`.
 - `VaultService` caches decrypted transactions per session; any new write or lock path must keep that cache correct.

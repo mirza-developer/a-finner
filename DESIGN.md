@@ -45,7 +45,7 @@ Dark mode is the same Liquid Glass on a night canvas, not an inverted light them
 | Accents | deep | lifted (see the table above) | keep 4.5:1 contrast |
 
 - Values live in `Tokens.Palette` and `Tokens.Material`. Every color is a `Tone` pair applied with `SetAppTheme`, so screens change at once without reloading.
-- The app follows the phone until the person uses «حالت تاریک» in Settings. «هماهنگ با گوشی» returns to following the phone.
+- The app follows the phone until the person uses «حالت تاریک» in Settings, which then keeps their choice. There is no separate "follow the phone" control.
 - `ThemeSwitcher` also sets Android's night mode and system bar icons, so dialogs, pickers and the keyboard match.
 - A new color or material value must be defined for both themes.
 
@@ -84,11 +84,11 @@ Never add letter spacing to Persian text. Line height 1.25.
 
 | Screen | Items |
 |---|---|
-| Home | خانه، مدیریت حساب‌ها، AI، تنظیمات، خروج |
-| Manage accounts | خانه، مدیریت حساب‌ها، تنظیمات، خروج |
+| Home | خانه، AI، تنظیمات، خروج |
+| Manage accounts (opened from Settings) | خانه، تنظیمات، خروج |
 | AI chat | خانه، AI، تنظیمات، خروج |
 | Settings | خانه، تنظیمات، خروج |
-| Account | خانه، ابتدای فهرست، تنظیمات، خروج |
+| Account | خانه، ابتدای فهرست، فیلتر تاریخ، تنظیمات، خروج |
 | Account form | خانه، افزودن |
 | Payment selected | دسته‌بندی، برچسب، توضیحات، انصراف |
 | Account selected (Home) | ویرایش حساب، تاریخچه، انصراف |
@@ -106,6 +106,12 @@ Never add letter spacing to Persian text. Line height 1.25.
 - The person's bubbles are solid Firouzeh at the start (right); the assistant's are glass at the end (left). Each is inset 32 on the far side and names its speaker to TalkBack.
 - The composer (glass input and primary «ارسال») docks above the navigation bar. An empty chat offers three starter questions that fill the input.
 - While the service is not ready, the subtitle says the replies are samples.
+
+### Date picker and history filter
+- `PersianDatePicker`: inline Shamsi calendar, weeks from Saturday (rightmost). «قبلی» and «بعدی» step a month, a year or a page of years; tapping the month or year title opens its list.
+- Days are 44 high (`Tokens.Size.DayCell`), the one exception to the 56 touch size so seven fit across. Range ends are solid Firouzeh, days between are glass, today has Firouzeh digits. Days of other months are blank.
+- It draws no surface; place it on one. Calendar rules live in `Core/Calendar`.
+- «فیلتر تاریخ» opens the panel over the list: «از» and «تا» chips, the calendar, «اعمال فیلتر» and «حذف فیلتر». Either end may be left open. While a filter is on, a bar above the list shows the range, the count and «حذف فیلتر».
 
 ### Header and lists
 - Home shows only the app mark (`SetHeaderLogo`, 72). Other screens show a title and subtitle.

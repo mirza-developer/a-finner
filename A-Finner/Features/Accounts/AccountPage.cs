@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using A_Finner.Core.Calendar;
 using A_Finner.Core.Models;
 using A_Finner.Core.Navigation;
 using A_Finner.Core.Storage;
@@ -21,6 +22,12 @@ public sealed class AccountPage : GlassPage, IRequiresUnlock
     private string? _selectedId;
     private readonly CollectionView _list;
     private Feed<SmsTransaction>? _feed;
+    private IReadOnlyList<SmsTransaction> _history = [];
+    // Kept only while the page is open.
+    private DateRange _range;
+    private readonly Label _rangeText = Glass.Text("", Tokens.Text.Label, Tokens.Text.Medium);
+    private readonly View _rangeBar;
+    private readonly ContentView _filterPanel = new() { IsVisible = false };
 
     public AccountPage(VaultService vault, Navigator navigator)
     {
@@ -49,15 +56,30 @@ public sealed class AccountPage : GlassPage, IRequiresUnlock
         // Deferred: the list must not change while it is still laying out.
         _list.RemainingItemsThresholdReached += (_, _) => Dispatcher.Dispatch(LoadMore);
 
+        var rangeRow = new Grid
+        {
+            ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto)],
+            ColumnSpacing = Tokens.Space.S,
+        };
+        _rangeText.VerticalOptions = LayoutOptions.Center;
+        rangeRow.Add(_rangeText);
+        rangeRow.Add(Glass.Button("حذف فیلتر", () => ApplyRange(default), ButtonKind.Plain), 1);
+        _rangeBar = Glass.Surface(rangeRow, Tokens.Radius.Field, Tokens.Space.S);
+        _rangeBar.IsVisible = false;
+
         var content = new Grid
         {
-            RowDefinitions = [new(GridLength.Star), new(GridLength.Auto)],
+            RowDefinitions = [new(GridLength.Auto), new(GridLength.Star), new(GridLength.Auto)],
             RowSpacing = Tokens.Space.S,
         };
-        content.Add(_list);
-        content.Add(_panel, 0, 1);
+        content.Add(_rangeBar);
+        content.Add(_list, 0, 1);
+        content.Add(_panel, 0, 2);
+        // The calendar needs the whole area, so it covers the list while open.
+        content.Add(_filterPanel);
+        Grid.SetRowSpan(_filterPanel, 3);
         SetContent(content);
-        SetNavigation(AppNav.For(AppScreen.Account, navigator, vault, top: ScrollToTop));
+        ShowPageBar();
     }
 
     public void Show(string accountId) => Run(async () =>
@@ -73,11 +95,57 @@ public sealed class AccountPage : GlassPage, IRequiresUnlock
         _notes = notes;
         _title.Text = account.Title;
         _balance.Text = PersianText.Toman(Ledger.BalanceRial(account, history) / 10);
-        _list.EmptyView = Glass.Text("هنوز تراکنشی از پیامک ثبت نشده است.", tone: Tokens.Palette.InkSoft);
-        _feed = new Feed<SmsTransaction>(history);
+        _history = history;
+        ApplyRange(_range);
+    });
+
+    private void ApplyRange(DateRange range)
+    {
+        if (!_vault.IsUnlocked) return;
+        _range = range;
+        CloseFilter();
+        Deselect();
+
+        var shown = range.Apply(_history);
+        _rangeBar.IsVisible = !range.IsEmpty;
+        _rangeText.Text = $"{range}، {PersianText.ToPersianDigits(shown.Count.ToString())} تراکنش";
+        _list.EmptyView = Glass.Text(range.IsEmpty
+            ? "هنوز تراکنشی از پیامک ثبت نشده است."
+            : "در این بازه تراکنشی نیست.", tone: Tokens.Palette.InkSoft);
+        _feed = new Feed<SmsTransaction>(shown);
         _rows.Clear();
         LoadMore();
-    });
+    }
+
+    private void ToggleFilter()
+    {
+        if (_filterPanel.IsVisible)
+        {
+            CloseFilter();
+            ShowPageBar();
+            return;
+        }
+        Deselect();
+        _filterPanel.Content = new DateRangePanel(_range, ApplyRange);
+        SetFilterVisible(true);
+        ShowPageBar();
+    }
+
+    private void CloseFilter()
+    {
+        _filterPanel.Content = null;
+        SetFilterVisible(false);
+    }
+
+    private void SetFilterVisible(bool visible)
+    {
+        _filterPanel.IsVisible = visible;
+        _list.IsVisible = !visible;
+        _rangeBar.IsVisible = !visible && !_range.IsEmpty;
+    }
+
+    private void ShowPageBar() => SetNavigation(AppNav.For(AppScreen.Account, _navigator, _vault,
+        top: ScrollToTop, filter: ToggleFilter, filtering: _filterPanel.IsVisible));
 
     private void LoadMore()
     {
@@ -109,7 +177,7 @@ public sealed class AccountPage : GlassPage, IRequiresUnlock
         if (i >= 0) _rows[i] = _rows[i] with { Selected = false };
         _selectedId = null;
         CloseEditor();
-        SetNavigation(AppNav.For(AppScreen.Account, _navigator, _vault, top: ScrollToTop));
+        ShowPageBar();
     }
 
     private void CloseEditor()
@@ -153,7 +221,12 @@ public sealed class AccountPage : GlassPage, IRequiresUnlock
 
     protected override bool OnBackButtonPressed()
     {
-        // Back leaves the editor, then the selection, then the page.
+        // Back leaves the calendar or editor, then the selection, then the page.
+        if (_filterPanel.IsVisible)
+        {
+            ToggleFilter();
+            return true;
+        }
         if (_panel.IsVisible)
         {
             CloseEditor();

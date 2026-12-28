@@ -7,11 +7,12 @@ Android-only personal finance app in Persian (RTL), built with .NET MAUI (.NET 1
 - Password or fingerprint login, home overview, lock button, auto-lock after 30 s in the background.
 - Bank SMS tracking (Blu, Mellat): current balance and transaction history per account. See below.
 - Hold an account on the main page to edit all of its data.
-- «مدیریت حساب‌ها»: hold an account to update it, or delete it with its history after a confirmation. New accounts are added from Settings.
+- Settings → «مدیریت حساب‌ها»: add an account, or hold one to update it or delete it with its history after a confirmation.
 - Dark mode switch in Settings; until you use it the app follows the phone.
+- Filter an account's history by a Shamsi date range.
 - «AI» chat screen. This is a preview of the interface: every message gets the same sample reply.
 - Hold a payment to give it a category, a label (with suggestions) and a description.
-- Glass navigation bar, settings screen (new account, dark mode, fingerprint, SMS access), history that loads 30 rows at a time.
+- Glass navigation bar, settings screen (account management, dark mode, fingerprint, SMS access), history that loads 30 rows at a time.
 - Adaptive app icon with a themed (monochrome) variant.
 - Encrypted on-device storage. No network permission in Release builds, no cloud backup.
 - "Firouzeh Glass" design system ([DESIGN.md](DESIGN.md)).

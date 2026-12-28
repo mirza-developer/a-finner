@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using A_Finner.Core.Calendar;
 using A_Finner.Core.Models;
 using A_Finner.Core.Text;
 
@@ -13,7 +14,6 @@ namespace A_Finner.Core.Messaging;
 /// </summary>
 public static partial class BankSmsParser
 {
-    private static readonly TimeSpan Tehran = new(3, 30, 0); // Iran has had no DST since 2022.
 
     public static string? BankOf(string sender)
     {
@@ -105,7 +105,7 @@ public static partial class BankSmsParser
         {
             static int N(string s) => int.Parse(s, CultureInfo.InvariantCulture);
             var local = new PersianCalendar().ToDateTime(N(y), N(m), N(d), N(hour), N(minute), 0, 0);
-            return new DateTimeOffset(local, Tehran);
+            return new DateTimeOffset(local, PersianDates.Tehran);
         }
         catch (ArgumentOutOfRangeException) { return null; }
     }
@@ -113,7 +113,7 @@ public static partial class BankSmsParser
     /// <summary>Shamsi date and time in Tehran, with Persian digits.</summary>
     public static string FormatDate(long unixSeconds)
     {
-        var t = DateTimeOffset.FromUnixTimeSeconds(unixSeconds).ToOffset(Tehran).DateTime;
+        var t = DateTimeOffset.FromUnixTimeSeconds(unixSeconds).ToOffset(PersianDates.Tehran).DateTime;
         var c = new PersianCalendar();
         return PersianText.ToPersianDigits(
             $"{c.GetYear(t)}/{c.GetMonth(t):00}/{c.GetDayOfMonth(t):00}، {t.Hour:00}:{t.Minute:00}");

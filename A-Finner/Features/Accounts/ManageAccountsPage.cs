@@ -4,6 +4,7 @@ using A_Finner.Core.Storage;
 using A_Finner.Core.Text;
 using A_Finner.DesignSystem;
 using A_Finner.Features.Home;
+using A_Finner.Features.Settings;
 
 namespace A_Finner.Features.Accounts;
 
@@ -19,6 +20,8 @@ public sealed class ManageAccountsPage : GlassPage, IRequiresUnlock
     {
         (_vault, _navigator) = (vault, navigator);
         SetHeader("مدیریت حساب‌ها", "حساب‌های ثبت‌شده شما");
+        Footer.Add(Glass.Button("حساب جدید",
+            () => _navigator.Go<AccountFormPage>(p => p.ReturnTo<ManageAccountsPage>())));
         ShowPageBar();
         Loaded += (_, _) => Run(LoadAsync);
     }
@@ -42,10 +45,7 @@ public sealed class ManageAccountsPage : GlassPage, IRequiresUnlock
             _cards[account.Id] = card;
             Body.Add(card);
         }
-        if (rows.Count > 0) return;
-        Body.Add(Glass.Text("هنوز حسابی ثبت نشده است.", tone: Tokens.Palette.InkSoft));
-        Body.Add(Glass.Button("حساب جدید",
-            () => _navigator.Go<AccountFormPage>(p => p.ReturnTo<ManageAccountsPage>())));
+        if (rows.Count == 0) Body.Add(Glass.Text("هنوز حسابی ثبت نشده است.", tone: Tokens.Palette.InkSoft));
     }
 
     private void Select(string id)
@@ -99,7 +99,7 @@ public sealed class ManageAccountsPage : GlassPage, IRequiresUnlock
     protected override bool OnBackButtonPressed()
     {
         if (_selectedId is not null) Deselect();
-        else _navigator.Go<HomePage>();
+        else _navigator.Go<SettingsPage>();
         return true;
     }
 }

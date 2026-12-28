@@ -1,6 +1,7 @@
 // Dependency-free test runner: dotnet run --project tests/Core.Tests
 using A_Finner.Core.Appearance;
 using A_Finner.Core.Assistant;
+using A_Finner.Core.Calendar;
 using A_Finner.Core.Input;
 using A_Finner.Core.Messaging;
 using A_Finner.Core.Models;
@@ -141,7 +142,7 @@ Check("empty feed", !new Feed<int>([]).HasMore);
 
 // ---- Navigation bar items per screen ----
 Check("home bar", NavSpec.For(AppScreen.Home).SequenceEqual(
-    [NavAction.Home, NavAction.ManageAccounts, NavAction.Assistant, NavAction.Settings, NavAction.Lock]));
+    [NavAction.Home, NavAction.Assistant, NavAction.Settings, NavAction.Lock]));
 Check("account bar can scroll to top", NavSpec.For(AppScreen.Account).Contains(NavAction.Top));
 Check("form bar saves", NavSpec.For(AppScreen.AccountForm).Contains(NavAction.Save));
 Check("every page can go home", Enum.GetValues<AppScreen>().Where(x => x is not (AppScreen.PaymentSelection or AppScreen.AccountSelection or AppScreen.ManageSelection))
@@ -227,7 +228,6 @@ bank.Reset();
 // ---- New navigation bars ----
 Check("manage selection bar", NavSpec.For(AppScreen.ManageSelection).SequenceEqual(
     [NavAction.Delete, NavAction.Update, NavAction.Cancel]));
-Check("add account left the home bar", !NavSpec.For(AppScreen.Home).Contains(NavAction.AddAccount));
 Check("no bar holds more than five items", Enum.GetValues<AppScreen>().All(x => NavSpec.For(x).Count <= 5));
 Check("assistant and manage pages can lock", new[] { AppScreen.Assistant, AppScreen.ManageAccounts }
     .All(x => NavSpec.For(x).Contains(NavAction.Lock)));
@@ -268,6 +268,60 @@ del.Login("ali", "secret123");
 Check("every account can be deleted", del.GetAccounts().ToList().All(a => del.DeleteAccount(a.Id))
     && del.GetAccounts().Count == 0 && del.GetTransactions().Count == 0 && del.GetNotes().Count == 0);
 del.Reset();
+
+// ---- Account management moved into settings ----
+Check("manage page bar", NavSpec.For(AppScreen.ManageAccounts).SequenceEqual(
+    [NavAction.Home, NavAction.Settings, NavAction.Lock]));
+Check("account bar filters by date", NavSpec.For(AppScreen.Account).SequenceEqual(
+    [NavAction.Home, NavAction.Top, NavAction.DateFilter, NavAction.Settings, NavAction.Lock]));
+
+// ---- Shamsi calendar ----
+var nowruz = new DateOnly(2026, 3, 21);
+Check("shamsi parts", PersianDates.Parts(nowruz) == (1405, 1, 1) && PersianDates.Date(1405, 1, 1) == nowruz);
+Check("shamsi format", PersianDates.Format(nowruz) == "۱۴۰۵/۰۱/۰۱");
+var grid = PersianDates.MonthGrid(1405, 10);
+Check("month grid is six weeks from a Saturday", grid.Count == 42 && grid[0].DayOfWeek == DayOfWeek.Saturday);
+Check("month grid holds the whole month", grid.Count(d => PersianDates.Parts(d).Month == 10) == 30
+    && grid.Take(7).Contains(PersianDates.Date(1405, 10, 1)));
+Check("leap Esfand has 30 days", PersianDates.MonthGrid(1403, 12).Count(d => PersianDates.Parts(d).Month == 12) == 30);
+Check("a day starts at Tehran midnight",
+    PersianDates.DayOf(new DateTimeOffset(2026, 3, 20, 20, 30, 0, TimeSpan.Zero).ToUnixTimeSeconds()) == nowruz
+    && PersianDates.DayOf(new DateTimeOffset(2026, 3, 20, 20, 29, 59, TimeSpan.Zero).ToUnixTimeSeconds()) == nowruz.AddDays(-1));
+
+var view = new CalendarCursor(nowruz);
+view.Previous();
+Check("previous month crosses the year", (view.Year, view.Month) == (1404, 12));
+view.Next();
+Check("next month crosses back", (view.Year, view.Month) == (1405, 1));
+view.ShowMonths();
+view.Next();
+Check("arrows step a year on the month list", view.Year == 1406 && view.Mode == CalendarMode.Months);
+view.PickMonth(7);
+Check("picking a month shows its days", view.Month == 7 && view.Mode == CalendarMode.Days);
+view.ShowYears();
+Check("year page surrounds the shown year", view.Years.Count == 9 && view.Years[0] == 1402 && view.Years.Contains(1406));
+view.Next();
+Check("arrows step a page of years", view.Years[0] == 1411);
+view.PickYear(1412);
+Check("picking a year offers its months", view.Year == 1412 && view.Mode == CalendarMode.Months);
+view.Show(PersianDates.Date(PersianDates.MinYear, 1, 1));
+view.Previous();
+Check("calendar stops at its first month", (view.Year, view.Month) == (PersianDates.MinYear, 1));
+
+// ---- Date range filter ----
+SmsTransaction On(int day, int hour) => new($"d{day}-{hour}", Banks.Blu, null, TransactionKind.Deposit, 1, 1,
+    new DateTimeOffset(PersianDates.Date(1405, 10, day).ToDateTime(new TimeOnly(hour, 0)), PersianDates.Tehran)
+        .ToUnixTimeSeconds(), 0);
+IReadOnlyList<SmsTransaction> days = [On(5, 23), On(5, 0), On(3, 12), On(1, 0)];
+DateOnly Dey(int day) => PersianDates.Date(1405, 10, day);
+string Ids(DateRange r) => string.Join(",", r.Apply(days).Select(t => t.Id));
+Check("both ends are included", Ids(new DateRange(Dey(3), Dey(5))) == "d5-23,d5-0,d3-12");
+Check("one day range", Ids(new DateRange(Dey(5), Dey(5))) == "d5-23,d5-0");
+Check("open ends", Ids(new DateRange(Dey(4), null)) == "d5-23,d5-0" && Ids(new DateRange(null, Dey(1))) == "d1-0");
+Check("reversed ends are swapped", new DateRange(Dey(5), Dey(3)) == new DateRange(Dey(3), Dey(5)));
+Check("no dates shows everything", new DateRange(null, null).IsEmpty && ReferenceEquals(new DateRange(null, null).Apply(days), days));
+Check("empty result", Ids(new DateRange(Dey(10), Dey(12))) == "");
+Check("range label", new DateRange(Dey(1), null).ToString() == "از ۱۴۰۵/۱۰/۰۱");
 
 // ---- Theme choice ----
 Check("no saved theme follows the phone", ThemeChoice.Parse(null) == ThemeMode.System

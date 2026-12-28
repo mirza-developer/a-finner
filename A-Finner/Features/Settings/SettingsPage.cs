@@ -10,7 +10,7 @@ using A_Finner.Features.Home;
 
 namespace A_Finner.Features.Settings;
 
-/// <summary>New account, theme, fingerprint sign-in and bank SMS access.</summary>
+/// <summary>Account management, theme, fingerprint sign-in and bank SMS access.</summary>
 public sealed class SettingsPage : GlassPage, IRequiresUnlock
 {
     private readonly VaultService _vault;
@@ -22,7 +22,6 @@ public sealed class SettingsPage : GlassPage, IRequiresUnlock
     private readonly Label _smsStatus = Glass.Text("", Tokens.Text.Label, tone: Tokens.Palette.InkSoft);
     private readonly Button _smsButton;
     private readonly Switch _darkMode = new();
-    private readonly Button _followSystem;
     private bool _reverting, _smsAllowed, _syncingTheme;
 
     public SettingsPage(VaultService vault, IBiometricGate biometric, Navigator navigator, ISmsInbox inbox, SmsSync sync)
@@ -30,16 +29,13 @@ public sealed class SettingsPage : GlassPage, IRequiresUnlock
         (_vault, _biometric, _navigator, _inbox, _sync) = (vault, biometric, navigator, inbox, sync);
         SetHeader("تنظیمات", "حساب، ظاهر، امنیت و پیامک بانک");
 
-        Body.Add(Glass.Button("حساب جدید",
-            () => navigator.Go<AccountFormPage>(p => p.ReturnTo<SettingsPage>()), ButtonKind.Glass));
+        Body.Add(Glass.Button("مدیریت حساب‌ها", () => navigator.Go<ManageAccountsPage>(), ButtonKind.Glass));
 
         _darkMode.Toggled += (_, e) =>
         {
             if (!_syncingTheme) ChooseTheme(e.Value ? ThemeMode.Dark : ThemeMode.Light);
         };
-        _followSystem = Glass.Button("هماهنگ با گوشی", () => ChooseTheme(ThemeMode.System), ButtonKind.Plain);
         Body.Add(Glass.SwitchRow("حالت تاریک", _darkMode));
-        Body.Add(_followSystem);
         ShowThemeState();
 
         if (biometric.IsSupported)
@@ -81,7 +77,6 @@ public sealed class SettingsPage : GlassPage, IRequiresUnlock
         _syncingTheme = true;
         _darkMode.IsToggled = ThemeSwitcher.IsDark;
         _syncingTheme = false;
-        _followSystem.IsVisible = ThemeSwitcher.Mode != ThemeMode.System;
     }
 
     private void ShowSmsState(bool allowed)
