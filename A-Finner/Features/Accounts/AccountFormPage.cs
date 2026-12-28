@@ -17,7 +17,7 @@ public sealed class AccountFormPage : GlassPage, IRequiresUnlock
     private readonly Entry _amount = Glass.Input("مثلاً ۵٬۰۰۰٬۰۰۰", Keyboard.Numeric, maxLength: 22);
     private readonly Entry _number = Glass.Input("اختیاری", Keyboard.Numeric, maxLength: 32);
     private string? _editingId;
-    // Where saving or going back leads.
+    // Where saving leads. Going back always leads to account management.
     private Action _done;
 
     public AccountFormPage(VaultService vault, Navigator navigator)
@@ -30,10 +30,10 @@ public sealed class AccountFormPage : GlassPage, IRequiresUnlock
         Body.Add(Glass.Field("عنوان حساب", _title));
         Body.Add(Glass.Field("موجودی اولیه (تومان)", _amount));
         Body.Add(Glass.Field("شماره حساب", _number));
-        SetNavigation(AppNav.For(AppScreen.AccountForm, navigator, vault, save: Save));
+        SetNavigation(AppNav.For(AppScreen.AccountForm, navigator, vault, save: Save, back: Back));
     }
 
-    /// <summary>Returns to <typeparamref name="T"/>, the page the form was opened from.</summary>
+    /// <summary>Saving returns to <typeparamref name="T"/>, the page the form was opened from.</summary>
     public void ReturnTo<T>() where T : Page => _done = () => _navigator.Go<T>();
 
     public void Edit(string accountId)
@@ -47,7 +47,7 @@ public sealed class AccountFormPage : GlassPage, IRequiresUnlock
         _number.Text = account.AccountNumber ?? "";
         Body.Add(Glass.Text("پس از ثبت پیامک بانک، موجودی از پیامک خوانده می‌شود.",
             Tokens.Text.Caption, tone: Tokens.Palette.InkSoft));
-        SetNavigation(AppNav.For(AppScreen.AccountForm, _navigator, _vault, save: Save, saveLabel: "ذخیره"));
+        SetNavigation(AppNav.For(AppScreen.AccountForm, _navigator, _vault, save: Save, saveLabel: "ذخیره", back: Back));
     }
 
     private void Save() => Run(async () =>
@@ -72,9 +72,11 @@ public sealed class AccountFormPage : GlassPage, IRequiresUnlock
         _done();
     });
 
+    private void Back() => _navigator.Go<ManageAccountsPage>();
+
     protected override bool OnBackButtonPressed()
     {
-        _done();
+        Back();
         return true;
     }
 }

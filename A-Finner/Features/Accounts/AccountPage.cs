@@ -126,7 +126,7 @@ public sealed class AccountPage : GlassPage, IRequiresUnlock
             return;
         }
         Deselect();
-        _filterPanel.Content = new DateRangePanel(_range, ApplyRange);
+        _filterPanel.Content = new DateRangePanel(_range, r => r.Apply(_history).Count, ApplyRange);
         SetFilterVisible(true);
         ShowPageBar();
     }

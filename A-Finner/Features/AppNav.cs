@@ -47,11 +47,13 @@ internal static class AppNav
 
     public static GlassNavBar For(AppScreen screen, Navigator navigator, VaultService vault,
         Action? top = null, Action? save = null, string saveLabel = "افزودن",
-        Action? filter = null, bool filtering = false) =>
+        Action? filter = null, bool filtering = false, Action? back = null) =>
         new(NavSpec.For(screen).Select(action => action switch
         {
             NavAction.Home => new NavItem("خانه", Icons.Home,
                 () => { if (screen != AppScreen.Home) navigator.Go<HomePage>(); }, screen == AppScreen.Home),
+            NavAction.Back => new NavItem("بازگشت", Icons.Back,
+                back ?? throw new ArgumentNullException(nameof(back))),
             NavAction.DateFilter => new NavItem("فیلتر تاریخ", Icons.Calendar,
                 filter ?? throw new ArgumentNullException(nameof(filter)), filtering),
             NavAction.Assistant => new NavItem("AI", Icons.Sparkle,

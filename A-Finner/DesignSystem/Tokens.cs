@@ -19,6 +19,8 @@ public static class Tokens
         public static readonly Tone Lajvard = Tone.Of("#3552D6", "#6F86FF");
         public static readonly Tone Saffron = Tone.Of("#F2A93B", "#F2B95C");
         public static readonly Tone Anar = Tone.Of("#B9283F", "#FF8294");
+        /// <summary>Fill behind the days inside a chosen range.</summary>
+        public static readonly Tone Band = Tone.Of("#2E0B7F87", "#3A3FD3D0");
 
         // Glass: fill from top to bottom, and the rim light (ARGB).
         public static readonly Tone GlassTop = Tone.Of("#CCFFFFFF", "#2EFFFFFF");

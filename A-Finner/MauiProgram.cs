@@ -23,6 +23,7 @@ namespace A_Finner
             var builder = MauiApp.CreateBuilder();
             builder
                 .UseMauiApp<App>()
+                .ConfigureMauiHandlers(handlers => handlers.AddHandler<SwipeArea, SwipeAreaHandler>())
                 .ConfigureFonts(fonts =>
                 {
                     fonts.AddFont("Vazirmatn-Regular.ttf", "VazirRegular");

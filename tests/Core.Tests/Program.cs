@@ -145,7 +145,8 @@ Check("home bar", NavSpec.For(AppScreen.Home).SequenceEqual(
     [NavAction.Home, NavAction.Assistant, NavAction.Settings, NavAction.Lock]));
 Check("account bar can scroll to top", NavSpec.For(AppScreen.Account).Contains(NavAction.Top));
 Check("form bar saves", NavSpec.For(AppScreen.AccountForm).Contains(NavAction.Save));
-Check("every page can go home", Enum.GetValues<AppScreen>().Where(x => x is not (AppScreen.PaymentSelection or AppScreen.AccountSelection or AppScreen.ManageSelection))
+Check("every page can go home", Enum.GetValues<AppScreen>().Where(x => x is not (AppScreen.PaymentSelection or AppScreen.AccountSelection or AppScreen.ManageSelection
+        or AppScreen.AccountForm))
     .All(x => NavSpec.For(x).Contains(NavAction.Home)));
 Check("selection bar", NavSpec.For(AppScreen.PaymentSelection).SequenceEqual(
     [NavAction.Category, NavAction.Label, NavAction.Description, NavAction.Cancel]));
@@ -229,7 +230,7 @@ bank.Reset();
 Check("manage selection bar", NavSpec.For(AppScreen.ManageSelection).SequenceEqual(
     [NavAction.Delete, NavAction.Update, NavAction.Cancel]));
 Check("no bar holds more than five items", Enum.GetValues<AppScreen>().All(x => NavSpec.For(x).Count <= 5));
-Check("assistant and manage pages can lock", new[] { AppScreen.Assistant, AppScreen.ManageAccounts }
+Check("main, settings and assistant pages can lock", new[] { AppScreen.Home, AppScreen.Settings, AppScreen.Assistant }
     .All(x => NavSpec.For(x).Contains(NavAction.Lock)));
 
 // ---- Deleting an account ----
@@ -271,9 +272,11 @@ del.Reset();
 
 // ---- Account management moved into settings ----
 Check("manage page bar", NavSpec.For(AppScreen.ManageAccounts).SequenceEqual(
-    [NavAction.Home, NavAction.Settings, NavAction.Lock]));
+    [NavAction.Home, NavAction.Settings, NavAction.Back]));
 Check("account bar filters by date", NavSpec.For(AppScreen.Account).SequenceEqual(
-    [NavAction.Home, NavAction.Top, NavAction.DateFilter, NavAction.Settings, NavAction.Lock]));
+    [NavAction.Home, NavAction.Top, NavAction.DateFilter]));
+Check("account form goes back or saves", NavSpec.For(AppScreen.AccountForm).SequenceEqual(
+    [NavAction.Back, NavAction.Save]));
 
 // ---- Shamsi calendar ----
 var nowruz = new DateOnly(2026, 3, 21);
@@ -322,6 +325,23 @@ Check("reversed ends are swapped", new DateRange(Dey(5), Dey(3)) == new DateRang
 Check("no dates shows everything", new DateRange(null, null).IsEmpty && ReferenceEquals(new DateRange(null, null).Apply(days), days));
 Check("empty result", Ids(new DateRange(Dey(10), Dey(12))) == "");
 Check("range label", new DateRange(Dey(1), null).ToString() == "از ۱۴۰۵/۱۰/۰۱");
+
+// ---- Quick ranges ----
+var azar30 = PersianDates.Date(1405, 9, 30);
+Check("last seven days include today", DateRange.LastDays(Dey(7), 7) == new DateRange(Dey(1), Dey(7)));
+Check("this month is whole", DateRange.MonthOf(Dey(15)) == new DateRange(Dey(1), Dey(30)));
+Check("month before", DateRange.MonthBefore(Dey(15)) == new DateRange(PersianDates.Date(1405, 9, 1), azar30));
+Check("month before Farvardin is last Esfand", DateRange.MonthBefore(PersianDates.Date(1404, 1, 10))
+    == new DateRange(PersianDates.Date(1403, 12, 1), PersianDates.Date(1403, 12, 30)));
+Check("Esfand of a common year", DateRange.MonthOf(PersianDates.Date(1404, 12, 5)).To == PersianDates.Date(1404, 12, 29));
+
+// ---- Swipe ----
+Check("drag right turns to the next page", SwipeRules.Read(90, 10, 48) == PageSwipe.ToRight
+    && SwipeRules.Step(PageSwipe.ToRight) == 1);
+Check("drag left turns back", SwipeRules.Read(-90, -10, 48) == PageSwipe.ToLeft && SwipeRules.Step(PageSwipe.ToLeft) == -1);
+Check("short drag is not a swipe", SwipeRules.Read(30, 0, 48) == PageSwipe.None && SwipeRules.Step(PageSwipe.None) == 0);
+Check("vertical drag stays with scrolling", SwipeRules.Read(60, 120, 48) == PageSwipe.None && !SwipeRules.Claims(20, 40, 8));
+Check("tap jitter is not claimed", !SwipeRules.Claims(5, 1, 8) && SwipeRules.Claims(20, 4, 8));
 
 // ---- Theme choice ----
 Check("no saved theme follows the phone", ThemeChoice.Parse(null) == ThemeMode.System

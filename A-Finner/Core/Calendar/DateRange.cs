@@ -12,6 +12,20 @@ public readonly record struct DateRange
     public DateRange(DateOnly? from, DateOnly? to) =>
         (From, To) = from > to ? (to, from) : (from, to);
 
+    /// <summary>Today and the days before it, <paramref name="days"/> in total.</summary>
+    public static DateRange LastDays(DateOnly today, int days) => new(today.AddDays(1 - days), today);
+
+    /// <summary>The whole Shamsi month that holds <paramref name="day"/>.</summary>
+    public static DateRange MonthOf(DateOnly day)
+    {
+        var (year, month, number) = PersianDates.Parts(day);
+        var first = day.AddDays(1 - number);
+        var next = month == 12 ? PersianDates.Date(year + 1, 1, 1) : PersianDates.Date(year, month + 1, 1);
+        return new(first, next.AddDays(-1));
+    }
+
+    public static DateRange MonthBefore(DateOnly day) => MonthOf(MonthOf(day).From!.Value.AddDays(-1));
+
     public bool IsEmpty => From is null && To is null;
 
     public bool Contains(DateOnly day) => !(day < From) && !(day > To);

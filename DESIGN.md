@@ -26,6 +26,7 @@ A real blur (Android 12+ `RenderEffect` in a custom handler) may be added inside
 | OnFirouzeh | #FFFFFF | #04222A | text on primary |
 | Lajvard | #3552D6 | #6F86FF | orb, future charts |
 | Saffron | #F2A93B | #F2B95C | orb, warnings (never as text on light) |
+| Band | #2E0B7F87 | #3A3FD3D0 | days inside a chosen range (ARGB) |
 | Anar | #B9283F | #FF8294 | errors, destructive actions |
 | GlassTop / GlassBottom | #CCFFFFFF / #8CFFFFFF | #2EFFFFFF / #14FFFFFF | material fill (ARGB) |
 | RimBright / RimFaint | #FFFFFFFF / #330B7F87 | #66FFFFFF / #12FFFFFF | material edge (ARGB) |
@@ -78,17 +79,18 @@ Never add letter spacing to Persian text. Line height 1.25.
 
 ### Navigation bar
 - Items per screen are declared in `Core/Navigation/NavSpec.cs`, wired in `Features/AppNav.cs`, and listed right to left.
-- At most five items, each with icon and label. A label may wrap to two lines. Home leads; «خروج» is last.
+- At most five items, each with icon and label. A label may wrap to two lines. Home leads; «خروج» is last where present. Pages reached from another page end with «بازگشت» (arrow pointing right) or, on the account form, lead with it.
 - A destructive item (`NavItem.Destructive`) is drawn in Anar and always asks for confirmation.
 - Signed-in screens use it; login and onboarding do not.
 
 | Screen | Items |
 |---|---|
 | Home | خانه، AI، تنظیمات، خروج |
-| Manage accounts (opened from Settings) | خانه، تنظیمات، خروج |
+| Manage accounts (opened from Settings) | خانه، تنظیمات، بازگشت (to Settings) |
+| Account form | بازگشت (to Manage accounts)، افزودن or ذخیره |
 | AI chat | خانه، AI، تنظیمات، خروج |
 | Settings | خانه، تنظیمات، خروج |
-| Account | خانه، ابتدای فهرست، فیلتر تاریخ، تنظیمات، خروج |
+| Account | خانه، ابتدای فهرست، فیلتر تاریخ |
 | Account form | خانه، افزودن |
 | Payment selected | دسته‌بندی، برچسب، توضیحات، انصراف |
 | Account selected (Home) | ویرایش حساب، تاریخچه، انصراف |
@@ -108,10 +110,12 @@ Never add letter spacing to Persian text. Line height 1.25.
 - While the service is not ready, the subtitle says the replies are samples.
 
 ### Date picker and history filter
-- `PersianDatePicker`: inline Shamsi calendar, weeks from Saturday (rightmost). «قبلی» and «بعدی» step a month, a year or a page of years; tapping the month or year title opens its list.
-- Days are 44 high (`Tokens.Size.DayCell`), the one exception to the 56 touch size so seven fit across. Range ends are solid Firouzeh, days between are glass, today has Firouzeh digits. Days of other months are blank.
+- `PersianDatePicker`: inline Shamsi calendar, weeks from Saturday (rightmost). No arrow buttons: swipe right for the next month, left for the previous one, as when turning Persian pages; the new page slides in from the side the finger came from. The same swipe steps a year in the month list and a page in the year list.
+- The month and year pills open their lists, which is also the way to move with TalkBack.
+- Days are round, 44 across (`Tokens.Size.DayCell`), the one exception to the 56 touch size so seven fit. Range ends are solid Firouzeh joined by a continuous `Band`; today has a Firouzeh ring. Days of other months are blank. The height is fixed at six weeks.
+- Swipes use `SwipeArea` with `SwipeRules`; do not use `SwipeGestureRecognizer` over buttons.
 - It draws no surface; place it on one. Calendar rules live in `Core/Calendar`.
-- «فیلتر تاریخ» opens the panel over the list: «از» and «تا» chips, the calendar, «اعمال فیلتر» and «حذف فیلتر». Either end may be left open. While a filter is on, a bar above the list shows the range, the count and «حذف فیلتر».
+- «فیلتر تاریخ» opens the panel over the list: quick ranges (۷ روز اخیر، ۳۰ روز اخیر، این ماه، ماه قبل), «از» and «تا» chips, the calendar, a primary button that names the result count, and «حذف فیلتر». Either end may be left open. While a filter is on, a bar above the list shows the range, the count and «حذف فیلتر».
 
 ### Header and lists
 - Home shows only the app mark (`SetHeaderLogo`, 72). Other screens show a title and subtitle.

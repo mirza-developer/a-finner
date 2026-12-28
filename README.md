@@ -9,7 +9,7 @@ Android-only personal finance app in Persian (RTL), built with .NET MAUI (.NET 1
 - Hold an account on the main page to edit all of its data.
 - Settings → «مدیریت حساب‌ها»: add an account, or hold one to update it or delete it with its history after a confirmation.
 - Dark mode switch in Settings; until you use it the app follows the phone.
-- Filter an account's history by a Shamsi date range.
+- Filter an account's history by a Shamsi date range, with quick ranges and a calendar you swipe between months.
 - «AI» chat screen. This is a preview of the interface: every message gets the same sample reply.
 - Hold a payment to give it a category, a label (with suggestions) and a description.
 - Glass navigation bar, settings screen (account management, dark mode, fingerprint, SMS access), history that loads 30 rows at a time.

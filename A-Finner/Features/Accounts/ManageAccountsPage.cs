@@ -65,7 +65,9 @@ public sealed class ManageAccountsPage : GlassPage, IRequiresUnlock
     }
 
     private void ShowPageBar() =>
-        SetNavigation(AppNav.For(AppScreen.ManageAccounts, _navigator, _vault));
+        SetNavigation(AppNav.For(AppScreen.ManageAccounts, _navigator, _vault, back: Back));
+
+    private void Back() => _navigator.Go<SettingsPage>();
 
     private void Update()
     {
@@ -99,7 +101,7 @@ public sealed class ManageAccountsPage : GlassPage, IRequiresUnlock
     protected override bool OnBackButtonPressed()
     {
         if (_selectedId is not null) Deselect();
-        else _navigator.Go<SettingsPage>();
+        else Back();
         return true;
     }
 }

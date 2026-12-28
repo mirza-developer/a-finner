@@ -17,6 +17,7 @@ public static class Icons
     public const string Edit = "M4 20 L5 16 L16 5 L19 8 L8 19 Z M14 7 L17 10";
     public const string History = "M12 4 C7 4 4 8 4 12 C4 16 7 20 12 20 C17 20 20 16 20 12 C20 8 17 4 12 4 Z M12 8 V12 L15 14";
     public const string Close = "M6 6 L18 18 M18 6 L6 18";
+    public const string Back = "M5 12 H19 M13 6 L19 12 L13 18"; // points right: back in right-to-left
     public const string Calendar = "M4 6 H20 V20 H4 Z M4 10 H20 M8 4 V8 M16 4 V8";
     public const string Sparkle = "M12 3 L14 10 L21 12 L14 14 L12 21 L10 14 L3 12 L10 10 Z";
     public const string Delete = "M4 7 H20 M9 7 V4 H15 V7 M6 7 L7 20 H17 L18 7 M10 11 V16 M14 11 V16";

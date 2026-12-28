@@ -1,4 +1,5 @@
 using A_Finner.Core.Calendar;
+using A_Finner.Core.Text;
 using A_Finner.DesignSystem;
 
 namespace A_Finner.Features.Accounts;
@@ -7,18 +8,26 @@ namespace A_Finner.Features.Accounts;
 internal sealed class DateRangePanel : ContentView
 {
     private readonly PersianDatePicker _picker = new();
-    private readonly Grid _ends = new()
-    {
-        ColumnDefinitions = [new(GridLength.Star), new(GridLength.Star)],
-        ColumnSpacing = Tokens.Space.S,
-    };
+    private readonly Grid _ends = TwoColumns();
+    private readonly Button _apply;
+    private readonly Func<DateRange, int> _count;
     private DateOnly? _from, _to;
     private bool _choosingTo;
 
-    public DateRangePanel(DateRange current, Action<DateRange> apply)
+    public DateRangePanel(DateRange current, Func<DateRange, int> count, Action<DateRange> apply)
     {
-        (_from, _to) = (current.From, current.To);
+        (_from, _to, _count) = (current.From, current.To, count);
         _picker.Picked += Pick;
+        _apply = Glass.Button("", () => apply(new DateRange(_from, _to)));
+
+        var today = PersianDates.Today();
+        var quick = TwoColumns();
+        quick.RowDefinitions = [new(GridLength.Auto), new(GridLength.Auto)];
+        quick.RowSpacing = Tokens.Space.S;
+        quick.Add(Quick("۷ روز اخیر", DateRange.LastDays(today, 7)), 0, 0);
+        quick.Add(Quick("۳۰ روز اخیر", DateRange.LastDays(today, 30)), 1, 0);
+        quick.Add(Quick("این ماه", DateRange.MonthOf(today)), 0, 1);
+        quick.Add(Quick("ماه قبل", DateRange.MonthBefore(today)), 1, 1);
 
         Content = new ScrollView
         {
@@ -27,14 +36,32 @@ internal sealed class DateRangePanel : ContentView
                 Spacing = Tokens.Space.M,
                 Children =
                 {
+                    quick,
                     _ends,
                     _picker,
-                    Glass.Button("اعمال فیلتر", () => apply(new DateRange(_from, _to))),
+                    _apply,
                     Glass.Button("حذف فیلتر", () => apply(default), ButtonKind.Plain),
                 },
             }, Tokens.Radius.Card, Tokens.Space.M),
         };
         Refresh(_from);
+    }
+
+    private static Grid TwoColumns() => new()
+    {
+        ColumnDefinitions = [new(GridLength.Star), new(GridLength.Star)],
+        ColumnSpacing = Tokens.Space.S,
+    };
+
+    private Button Quick(string label, DateRange range)
+    {
+        var chip = Glass.Chip(label, false, () =>
+        {
+            (_from, _to, _choosingTo) = (range.From, range.To, false);
+            Refresh(range.From);
+        });
+        chip.Margin = 0;
+        return chip;
     }
 
     private void Pick(DateOnly day)
@@ -59,6 +86,9 @@ internal sealed class DateRangePanel : ContentView
         _ends.Add(End("از", _from, !_choosingTo, false), 0);
         _ends.Add(End("تا", _to, _choosingTo, true), 1);
         _picker.Show(_from, _to, shown);
+        // The button says what it will show before it is pressed.
+        var count = _count(new DateRange(_from, _to));
+        _apply.Text = $"نمایش {PersianText.ToPersianDigits(count.ToString())} تراکنش";
     }
 
     private Button End(string label, DateOnly? value, bool active, bool isTo)
